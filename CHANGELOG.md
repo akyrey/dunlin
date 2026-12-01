@@ -2,6 +2,12 @@
 
 All notable changes to Dunlin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). The version lives in the workspace `Cargo.toml` only.
 
+## [0.6.0] - 2026-12-01
+
+### Added
+
+- Compare two query plans: pin a plan from Explain or Explain analyze, then explain another statement on the same connection. The Plan tab shows both, with the change in time, cost, rows, full scans and hints, how each table is read, and which hints went away or appeared. When it is the same query after a change such as a new index, each step shows what changed.
+
 ## [0.5.1] - 2026-12-01
 
 ### Fixed
