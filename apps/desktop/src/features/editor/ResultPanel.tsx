@@ -7,7 +7,7 @@ import { EditableResult } from "../edit/EditableResult";
 import type { EditingProfile } from "../edit/useTableEditing";
 import { ResultView } from "../grid/ResultView";
 import type { EditorTab, Shown } from "./editorStore";
-import { PlanView } from "./PlanView";
+import { PlanPanel } from "./PlanPanel";
 import type { StatementRun, StatementStatus } from "./run";
 
 /** What editing a result needs: absent when the connection's results stay read-only. */
@@ -96,11 +96,14 @@ export function ResultPanel({ tab, editing, onShow, onJumpTo }: Props) {
       <div role="tabpanel" className="min-h-0 flex-1">
         {shown === "plan" && explained ? (
           explained.report ? (
-            <PlanView
-              report={explained.report}
-              sql={explained.sql}
-              analyzed={explained.analyzed}
+            <PlanPanel
+              explained={{
+                sql: explained.sql,
+                report: explained.report,
+                analyzed: explained.analyzed,
+              }}
               sessionId={tab.sessionId}
+              tabTitle={tab.title}
             />
           ) : explained.error ? (
             <ErrorView error={explained.error} offset={null} text={tab.text} onJumpTo={onJumpTo} />

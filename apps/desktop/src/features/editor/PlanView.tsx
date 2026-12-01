@@ -8,6 +8,8 @@ import {
   toAppError,
 } from "../../ipc";
 import { stageSuggestedIndex } from "../schema/stageIndex";
+import type { StepChange, Verdict } from "./planDiff";
+import { formatMs as ms, formatNumber as number } from "./planFormat";
 
 /** A query plan as an indented tree (deferred feature 3, D-043). Each step shows the server's
  * estimates and, when measured, the actual rows, loops and time, with a bar for its share of
@@ -23,13 +25,6 @@ export function PlanView({
   analyzed: boolean;
   sessionId: string;
 }) {
-  const { plan } = report;
-  const total = analyzed ? (plan.actualTimeMs ?? report.totalMs) : plan.cost;
-  const byPath = new Map<string, ReportedHint[]>();
-  for (const hint of report.hints) {
-    const key = hint.path.join(".");
-    byPath.set(key, [...(byPath.get(key) ?? []), hint]);
-  }
   return (
     <div className="flex h-full flex-col">
       <p
@@ -44,15 +39,48 @@ export function PlanView({
         )}
       </p>
       <div className="min-h-0 flex-1 overflow-auto px-2 py-2">
-        <ul role="tree" aria-label="Query plan" className="text-xs">
-          <PlanStep
-            node={plan}
-            path={[]}
-            context={{ total: total ?? null, measured: analyzed, byPath, sessionId }}
-          />
-        </ul>
+        <PlanTree report={report} analyzed={analyzed} sessionId={sessionId} label="Query plan" />
       </div>
     </div>
+  );
+}
+
+/** The plan's steps as a tree; `changes` marks steps that differ from a compared plan (D-047),
+ * by path ("" for the root, "0.1" below). */
+export function PlanTree({
+  report,
+  analyzed,
+  sessionId,
+  label,
+  changes,
+}: {
+  report: PlanReport;
+  analyzed: boolean;
+  sessionId: string;
+  label: string;
+  changes?: Map<string, StepChange[]>;
+}) {
+  const { plan } = report;
+  const total = analyzed ? (plan.actualTimeMs ?? report.totalMs) : plan.cost;
+  const byPath = new Map<string, ReportedHint[]>();
+  for (const hint of report.hints) {
+    const key = hint.path.join(".");
+    byPath.set(key, [...(byPath.get(key) ?? []), hint]);
+  }
+  return (
+    <ul role="tree" aria-label={label} className="text-xs">
+      <PlanStep
+        node={plan}
+        path={[]}
+        context={{
+          total: total ?? null,
+          measured: analyzed,
+          byPath,
+          sessionId,
+          changes: changes ?? new Map<string, StepChange[]>(),
+        }}
+      />
+    </ul>
   );
 }
 
@@ -61,15 +89,15 @@ type Context = {
   measured: boolean;
   byPath: Map<string, ReportedHint[]>;
   sessionId: string;
+  changes: Map<string, StepChange[]>;
 };
 
-function number(value: number): string {
-  return value >= 1000 ? Math.round(value).toLocaleString() : String(Math.round(value * 100) / 100);
-}
-
-function ms(value: number): string {
-  return value >= 1000 ? `${(value / 1000).toFixed(2)} s` : `${number(value)} ms`;
-}
+const CHANGE_STYLE: Record<Verdict, string> = {
+  better: "bg-emerald-900 text-emerald-100",
+  worse: "bg-rose-900 text-rose-100",
+  changed: "bg-sky-900 text-sky-100",
+  same: "bg-zinc-800 text-zinc-300",
+};
 
 const HINT_LABEL: Record<HintKind, string> = {
   hottest: "slowest",
@@ -84,6 +112,7 @@ function PlanStep({ node, path, context }: { node: PlanNode; path: number[]; con
   const value = measured ? node.actualTimeMs : node.cost;
   const share = total && value !== null ? Math.min(1, value / total) : null;
   const hints = context.byPath.get(path.join(".")) ?? [];
+  const changes = context.changes.get(path.join(".")) ?? [];
   return (
     <li role="treeitem" aria-expanded={node.children.length > 0 ? true : undefined}>
       <div
@@ -98,6 +127,15 @@ function PlanStep({ node, path, context }: { node: PlanNode; path: number[]; con
             className={`rounded px-1 text-[10px] ${h.kind === "hottest" ? "bg-rose-900 text-rose-100" : "bg-amber-900 text-amber-100"}`}
           >
             {HINT_LABEL[h.kind]}
+          </span>
+        ))}
+        {changes.map((c, i) => (
+          <span
+            key={`change-${i}`}
+            className={`rounded px-1 text-[10px] ${CHANGE_STYLE[c.verdict]}`}
+            title="Compared with the pinned plan"
+          >
+            {c.text}
           </span>
         ))}
         <span className="ml-auto flex shrink-0 items-center gap-3 text-zinc-500">

@@ -71,3 +71,4 @@ Roughly in order of likely value:
 11. ER diagrams, schema diff (schema editing is Phase 9)
 12. ~~Linux packaging~~ (done, D-035); Windows packaging
 13. ~~Auto-update~~ (done, D-036)
+14. ~~Comparing two query plans~~ (done, D-047)

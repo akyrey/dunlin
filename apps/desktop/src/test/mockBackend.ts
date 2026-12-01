@@ -507,8 +507,10 @@ function applyMockSchemaEdit(info: TableInfo, change: SchemaChange): TableInfo {
 
 const MAIN_TABLE = (name: string): TableRef => ({ namespace: MAIN, name });
 
-/** The plan every explain answers; measured, it carries actual numbers. */
-function mockPlan(measured: boolean): PlanNode {
+/** The plan every explain answers; measured, it carries actual numbers. A statement that looks
+ * people up by id reads them by index, so two plans can be compared (D-047). */
+function mockPlan(measured: boolean, sql: string): PlanNode {
+  const byId = /\bp\.id\s*=\s*\d/i.test(sql);
   const step = (
     operation: string,
     relation: string | null,
@@ -535,7 +537,9 @@ function mockPlan(measured: boolean): PlanNode {
   return {
     ...step("Hash Join", null, ["Hash Cond: (o.person = p.id)"], 120, 45.5, 12),
     children: [
-      step("Seq Scan", "people p", [], 3, 1.03, 10),
+      byId
+        ? step("Index Scan", "people p", ["Index Name: people_pkey"], 1, 0.3, 0.5)
+        : step("Seq Scan", "people p", [], 3, 1.03, 10),
       step("Index Scan", "orders o", ["Index Name: orders_person"], 40, 30, 1),
     ],
   };
@@ -899,7 +903,7 @@ export function createMockBackend() {
     query_explain: (a) => {
       const sql = a.sql as string;
       if (/FRM/.test(sql)) return reject("syntax", 'near "FRM": syntax error');
-      return { plan: mockPlan(false), measured: false, totalMs: null, hints: [] };
+      return { plan: mockPlan(false, sql), measured: false, totalMs: null, hints: [] };
     },
     query_explain_analyze: (a) => {
       const sql = a.sql as string;
@@ -907,7 +911,7 @@ export function createMockBackend() {
         return reject("confirmation_required", "DELETE without WHERE affects every row");
       }
       return {
-        plan: mockPlan(true),
+        plan: mockPlan(true, sql),
         measured: true,
         totalMs: 12.5,
         hints: [

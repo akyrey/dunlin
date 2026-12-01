@@ -17,7 +17,7 @@ DECISIONS D-029, D-043, [DRIVER_API.md](../DRIVER_API.md#capabilities), `dbc_cor
 
 ## Out of scope
 
-Repeated timing ("run N times", min / median / max): `EXPLAIN ANALYZE` covers the need for now; revisit if it is missed. Index suggestions for anything beyond the simple case below. Automatic tuning, `VACUUM`/`ANALYZE`/`OPTIMIZE` actions, plan comparison between runs, plan history.
+Repeated timing ("run N times", min / median / max): `EXPLAIN ANALYZE` covers the need for now; revisit if it is missed. Index suggestions for anything beyond the simple case below. Automatic tuning, `VACUUM`/`ANALYZE`/`OPTIMIZE` actions, plan history. (Plan comparison was added later, D-047.)
 
 ## Measured plans
 
