@@ -13,6 +13,7 @@ import { ResultPanel } from "./ResultPanel";
 import { TransactionControls } from "./TransactionControls";
 import { RowLimitSelect } from "./RowLimitSelect";
 import { ConnectionSelect } from "./ConnectionSelect";
+import { DatabaseSelect } from "./DatabaseSelect";
 import type { EditorHandle } from "./SqlEditor";
 import { LazySqlEditor as SqlEditor } from "./lazy";
 import { useCompletion } from "./completionStore";
@@ -179,6 +180,14 @@ export function EditorPane({ tabId, session, profile }: Props) {
               disabled={tab.running || tab.transaction.open}
               guard={guardEdits}
             />
+            {session.capabilities.multipleDatabases && (
+              <DatabaseSelect
+                tabId={tabId}
+                sessionId={session.sessionId}
+                current={tab.namespace ?? session.defaultNamespace}
+                disabled={tab.running || tab.transaction.open}
+              />
+            )}
             {!session.capabilities.keyValue && <TransactionControls tab={tab} />}
             <RowLimitSelect
               key={tab.rowLimit}

@@ -105,6 +105,7 @@ export type * from "./StatementClass";
 export type * from "./StatementRange";
 export type * from "./SuggestedIndex";
 export type * from "./TabArgs";
+export type * from "./TabNamespaceArgs";
 export type * from "./TableCountArgs";
 export type * from "./TableIndex";
 export type * from "./TableInfo";

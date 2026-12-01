@@ -66,6 +66,8 @@ Errors from `session_open` and `connection_test` carry `detail.stage`: `ssh_conn
 | `transaction_finish` | `{ sessionId, tabId, commit }` | `TransactionState`: `COMMIT` or `ROLLBACK` of the open transaction, nothing without one | after v1 |
 | `query_cancel` | `{ sessionId, tabId }` | none (no-op when the tab is idle) | 2 |
 | `tab_close` | `{ sessionId, tabId }` | none | 1 |
+| `tab_namespace_set` | `{ sessionId, tabId, namespace: NamespaceRef }` | none: the tab's connection runs `USE`, and again whenever it reconnects (D-046). `invalid_argument` without `capabilities.multipleDatabases` | after v1 |
+| `tab_namespace` | `{ sessionId, tabId }` | `NamespaceRef \| null`: the tab's current database, as its connection reports it (a `USE` it ran counts); without a connection, its choice or the profile's database | after v1 |
 | `ssh_trust_host` | `{ host, port, algorithm, fingerprint }` | none (refused if a different key is trusted for that host, port and algorithm) | 3 |
 | `ssh_known_hosts_list` | none | `KnownHost[]` | 3 |
 | `ssh_known_host_remove` | `{ host, port, algorithm }` | none | 3 |

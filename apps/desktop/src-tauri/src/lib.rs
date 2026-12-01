@@ -85,6 +85,8 @@ pub fn run() -> Result<(), tauri::Error> {
             handlers::transaction_mode_set,
             handlers::transaction_finish,
             handlers::tab_close,
+            handlers::tab_namespace_set,
+            handlers::tab_namespace,
             handlers::schema_namespaces,
             handlers::schema_objects,
             handlers::schema_completion,

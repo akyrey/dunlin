@@ -244,6 +244,26 @@ pub async fn tab_close(state: State<'_, AppState>, args: TabArgs) -> Result<(), 
 }
 
 #[tauri::command]
+pub async fn tab_namespace_set(
+    state: State<'_, AppState>,
+    args: crate::ipc::TabNamespaceArgs,
+) -> Result<(), AppError> {
+    logged(
+        "tab_namespace_set",
+        commands::tab_namespace_set(&state, args),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn tab_namespace(
+    state: State<'_, AppState>,
+    args: TabArgs,
+) -> Result<Option<dbc_core::schema::NamespaceRef>, AppError> {
+    logged("tab_namespace", commands::tab_namespace(&state, args)).await
+}
+
+#[tauri::command]
 pub async fn schema_namespaces(
     state: State<'_, AppState>,
     args: SessionIdArgs,

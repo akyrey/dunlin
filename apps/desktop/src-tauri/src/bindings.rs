@@ -18,7 +18,7 @@ use crate::ipc::{
     ConnectionIdArgs, ConnectionSaveArgs, ConnectionTestArgs, ConnectionTestResult,
     HistoryListArgs, QueryExecuteArgs, QueryResult, SchemaObjectsArgs, SchemaTableArgs,
     SessionIdArgs, SessionInfo, SqlSplitArgs, SshKnownHostRemoveArgs, SshTrustHostArgs,
-    StatementRange, TabArgs, TableSnippets,
+    StatementRange, TabArgs, TabNamespaceArgs, TableSnippets,
 };
 
 use crate::ipc::{
@@ -56,6 +56,7 @@ fn export_all(dir: &Path) {
     StatementRange::export_all(&config).unwrap();
     QueryExecuteArgs::export_all(&config).unwrap();
     TabArgs::export_all(&config).unwrap();
+    TabNamespaceArgs::export_all(&config).unwrap();
     QueryResult::export_all(&config).unwrap();
     SshTrustHostArgs::export_all(&config).unwrap();
     SshKnownHostRemoveArgs::export_all(&config).unwrap();

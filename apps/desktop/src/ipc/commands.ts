@@ -146,6 +146,17 @@ export const queryExplainAnalyze = (args: QueryExplainAnalyzeArgs): Promise<Plan
   call("query_explain_analyze", args);
 
 /** The tab's transaction mode and whether a transaction is open. */
+/** Makes `namespace` the tab's database: its connection runs `USE` now and after reconnects. */
+export const tabNamespaceSet = (
+  sessionId: string,
+  tabId: string,
+  namespace: NamespaceRef,
+): Promise<void> => call("tab_namespace_set", { sessionId, tabId, namespace });
+
+/** The tab's current database, which a `USE` statement it ran may have changed. */
+export const tabNamespace = (sessionId: string, tabId: string): Promise<NamespaceRef | null> =>
+  call("tab_namespace", { sessionId, tabId });
+
 export const transactionStatus = (sessionId: string, tabId: string): Promise<TransactionState> =>
   call("transaction_status", { sessionId, tabId });
 

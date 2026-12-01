@@ -494,6 +494,15 @@ pub struct TabArgs {
     pub tab_id: String,
 }
 
+/// The database an editor tab runs in (D-046).
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TabNamespaceArgs {
+    pub session_id: String,
+    pub tab_id: String,
+    pub namespace: NamespaceRef,
+}
+
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ConnectionsExportArgs {

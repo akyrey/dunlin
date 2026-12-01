@@ -1,6 +1,7 @@
-/** Editor tabs survive a restart (task 5.8): each connection's tabs (title, text, row limit, in
- * tab-strip order) are kept in localStorage. This is editor content the user typed, never
+/** Editor tabs survive a restart (task 5.8): each connection's tabs (title, text, row limit,
+ * database, in tab-strip order) are kept in localStorage. This is editor content the user typed, never
  * results or secrets. */
+import type { NamespaceRef } from "../../ipc";
 import { useWorkspace, workspaceOf } from "../workspace/workspaceStore";
 import { type EditorTab, useEditor } from "./editorStore";
 
@@ -12,7 +13,21 @@ export type SavedTab = {
   text: string;
   rowLimit: number;
   savedQueryId?: string | null;
+  /** The tab's database (D-046), when it chose one. */
+  namespace?: NamespaceRef | null;
 };
+
+function isNamespaceRef(value: unknown): value is NamespaceRef {
+  if (typeof value !== "object" || value === null) return false;
+  const ref = value as Record<string, unknown>;
+  const optionalText = (field: unknown) => field === null || typeof field === "string";
+  return optionalText(ref.catalog) && typeof ref.schema === "string" && ref.schema !== "";
+}
+
+/** A saved database that is not a well-formed reference is dropped, not the whole tab. */
+function withValidNamespace(tab: SavedTab): SavedTab {
+  return tab.namespace == null || isNamespaceRef(tab.namespace) ? tab : { ...tab, namespace: null };
+}
 
 function isSavedTab(value: unknown): value is SavedTab {
   if (typeof value !== "object" || value === null) return false;
@@ -27,7 +42,7 @@ function isSavedTab(value: unknown): value is SavedTab {
 export function loadTabs(connectionId: string, storage: Storage = localStorage): SavedTab[] {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(PREFIX + connectionId) ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter(isSavedTab) : [];
+    return Array.isArray(parsed) ? parsed.filter(isSavedTab).map(withValidNamespace) : [];
   } catch {
     // Unreadable saved tabs are not worth failing over: start with an empty editor.
     return [];
@@ -56,7 +71,13 @@ export function snapshot(
     const saved = Object.values(tabs)
       .filter((t) => t.sessionId === sessionId)
       .sort((a, b) => order.indexOf(a.tabId) - order.indexOf(b.tabId))
-      .map(({ title, text, rowLimit, savedQueryId }) => ({ title, text, rowLimit, savedQueryId }));
+      .map(({ title, text, rowLimit, savedQueryId, namespace }) => ({
+        title,
+        text,
+        rowLimit,
+        savedQueryId,
+        namespace,
+      }));
     byConnection.set(connectionId, saved);
   }
   return byConnection;

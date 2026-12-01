@@ -279,6 +279,12 @@ pub trait Connection: Send + Sync {
         Ok(None)
     }
 
+    /// Makes `namespace` where unqualified names resolve on this connection (MySQL's `USE`).
+    /// Only drivers with `Capabilities::multiple_databases` support it.
+    async fn use_namespace(&self, _namespace: &NamespaceRef) -> Result<(), DbError> {
+        Err(DbError::unsupported("use_namespace"))
+    }
+
     async fn list_objects(&self, _namespace: &NamespaceRef) -> Result<Vec<ObjectSummary>, DbError> {
         Err(DbError::unsupported("list_objects"))
     }
@@ -444,6 +450,9 @@ mod tests {
                 .map(|e| e.code),
             block_on(Minimal.table_ddl(&table)).err().map(|e| e.code),
             block_on(Minimal.completion_schema(&namespace))
+                .err()
+                .map(|e| e.code),
+            block_on(Minimal.use_namespace(&namespace))
                 .err()
                 .map(|e| e.code),
         ];

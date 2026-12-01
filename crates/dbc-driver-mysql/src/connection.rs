@@ -5,6 +5,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use async_trait::async_trait;
+use dbc_core::dialect::Dialect;
 use dbc_core::driver::{CancelHandle, Connection, ConnectionConfig, Endpoint, TlsConfig, TlsMode};
 use dbc_core::result::{ExecuteOptions, ResultSet, STREAM_BATCH, StatementOutcome, StreamEvent};
 use dbc_core::schema::{
@@ -401,6 +402,18 @@ impl Connection for MysqlConnection {
             catalog: None,
             schema: Some(schema),
         }))
+    }
+
+    async fn use_namespace(&self, namespace: &NamespaceRef) -> Result<(), DbError> {
+        let database = namespace
+            .schema
+            .as_deref()
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| DbError::new(DbErrorCode::Internal, "No database to use"))?;
+        let statement = format!("USE {}", crate::MysqlDialect.quote_identifier(database));
+        let mut guard = self.conn.lock().await;
+        let conn = guard.as_mut().ok_or_else(closed)?;
+        conn.query_drop(statement).await.map_err(|e| map_error(&e))
     }
 
     async fn completion_schema(

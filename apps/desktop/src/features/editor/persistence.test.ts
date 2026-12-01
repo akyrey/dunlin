@@ -48,12 +48,28 @@ describe("tab persistence", () => {
     useEditor.getState().setText(tabId, "SELECT 42");
     vi.advanceTimersByTime(500);
     expect(loadTabs("c1")).toEqual([
-      { title: "Query 1", text: "SELECT 42", rowLimit: 1000, savedQueryId: null },
+      { title: "Query 1", text: "SELECT 42", rowLimit: 1000, savedQueryId: null, namespace: null },
     ]);
 
     stop();
     useEditor.getState().setText(tabId, "changed");
     vi.advanceTimersByTime(500);
     expect(loadTabs("c1")[0]?.text).toBe("SELECT 42");
+  });
+
+  it("keeps a tab's database and drops one that is not a database reference", () => {
+    const shop = { catalog: null, schema: "shop" };
+    const tabId = useEditor.getState().openTab("s1", { namespace: shop });
+    localStorage.setItem(
+      "dunlin.tabs.c4",
+      JSON.stringify([{ title: "bad", text: "", rowLimit: 5, namespace: { schema: 3 } }]),
+    );
+
+    const saved = snapshot(useEditor.getState().tabs, [{ sessionId: "s1", connectionId: "c1" }]);
+    saveTabs("c1", saved.get("c1") ?? []);
+
+    expect(useEditor.getState().tabs[tabId]?.namespaceApplied).toBe(false);
+    expect(loadTabs("c1")[0]?.namespace).toEqual(shop);
+    expect(loadTabs("c4")).toEqual([{ title: "bad", text: "", rowLimit: 5, namespace: null }]);
   });
 });

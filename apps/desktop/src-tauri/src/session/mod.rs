@@ -45,6 +45,8 @@ pub struct Session {
     tunnel: std::sync::Mutex<Option<Tunnel>>,
     /// Manual transaction mode per tab.
     transactions: transaction::Transactions,
+    /// The database each tab chose (D-046), applied again when its connection is reopened.
+    tab_namespaces: std::sync::Mutex<HashMap<String, NamespaceRef>>,
 }
 
 /// Removes a tab from the running set when the statement finishes, however it finishes.
@@ -142,21 +144,91 @@ impl Session {
         let _ = lost.close().await;
     }
 
-    /// The tab's own connection, opened on first use (DECISIONS D-007).
+    /// The tab's own connection, opened on first use (DECISIONS D-007), in the database the
+    /// tab chose. A choice that no longer applies (the database was dropped) is forgotten.
     pub async fn tab_connection(&self, tab_id: &str) -> Result<Arc<dyn Connection>, DbError> {
         let mut tabs = self.tabs.lock().await;
         if let Some(connection) = tabs.get(tab_id) {
             return Ok(Arc::clone(connection));
         }
         let connection = self.driver.connect(&self.config).await?;
+        if let Some(namespace) = self.chosen_namespace(tab_id)?
+            && let Err(error) = connection.use_namespace(&namespace).await
+        {
+            self.tab_namespaces
+                .lock()
+                .map_err(|_| poisoned())?
+                .remove(tab_id);
+            // The connection was never handed out; closing it only releases local resources.
+            let _ = connection.close().await;
+            return Err(DbError {
+                message: format!(
+                    "The tab's database {} could not be selected again: {}",
+                    namespace.schema.unwrap_or_default(),
+                    error.message
+                ),
+                ..error
+            });
+        }
         tabs.insert(tab_id.to_owned(), Arc::clone(&connection));
         Ok(connection)
+    }
+
+    fn chosen_namespace(&self, tab_id: &str) -> Result<Option<NamespaceRef>, DbError> {
+        let chosen = self.tab_namespaces.lock().map_err(|_| poisoned())?;
+        Ok(chosen.get(tab_id).cloned())
+    }
+
+    /// Makes `namespace` the tab's database (D-046), on its connection now and on any it
+    /// reconnects with. Waits for no statement: a running tab refuses like a second run.
+    pub async fn use_namespace(
+        &self,
+        tab_id: &str,
+        namespace: NamespaceRef,
+    ) -> Result<(), DbError> {
+        if !self.capabilities.multiple_databases {
+            return Err(DbError::unsupported("use_namespace"));
+        }
+        let chosen = namespace.clone();
+        self.on_tab(tab_id, |connection| async move {
+            connection.use_namespace(&chosen).await
+        })
+        .await?;
+        self.tab_namespaces
+            .lock()
+            .map_err(|_| poisoned())?
+            .insert(tab_id.to_owned(), namespace);
+        Ok(())
+    }
+
+    /// The tab's database as its connection reports it, which a `USE` statement may have
+    /// changed; that becomes the tab's choice. Without a connection, the choice or the
+    /// profile's database.
+    pub async fn tab_namespace(&self, tab_id: &str) -> Result<Option<NamespaceRef>, DbError> {
+        let connection = self.tabs.lock().await.get(tab_id).cloned();
+        let Some(connection) = connection else {
+            let configured = self.config.database.clone().map(|schema| NamespaceRef {
+                catalog: None,
+                schema: Some(schema),
+            });
+            return Ok(self.chosen_namespace(tab_id)?.or(configured));
+        };
+        let current = connection.default_namespace().await?;
+        let mut chosen = self.tab_namespaces.lock().map_err(|_| poisoned())?;
+        match &current {
+            Some(namespace) => chosen.insert(tab_id.to_owned(), namespace.clone()),
+            None => chosen.remove(tab_id),
+        };
+        Ok(current)
     }
 
     pub async fn close_tab(&self, tab_id: &str) -> Result<(), DbError> {
         // Closing the connection rolls back an open transaction; the mode goes with the tab.
         if let Ok(mut all) = self.transactions.lock() {
             all.remove(tab_id);
+        }
+        if let Ok(mut chosen) = self.tab_namespaces.lock() {
+            chosen.remove(tab_id);
         }
         let removed = self.tabs.lock().await.remove(tab_id);
         match removed {
@@ -370,6 +442,7 @@ impl SessionManager {
             running: std::sync::Mutex::new(HashSet::new()),
             tunnel: std::sync::Mutex::new(tunnel),
             transactions: std::sync::Mutex::new(HashMap::new()),
+            tab_namespaces: std::sync::Mutex::new(HashMap::new()),
         });
         self.sessions
             .write()

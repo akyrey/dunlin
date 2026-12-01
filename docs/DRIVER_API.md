@@ -30,6 +30,9 @@ pub trait Connection: Send + Sync {
 
     async fn default_namespace(&self) -> Result<Option<NamespaceRef>, DbError>;   // default Ok(None)
 
+    // Per-tab database choice (D-046); only with `multiple_databases`.
+    async fn use_namespace(&self, namespace: &NamespaceRef) -> Result<(), DbError>;
+
     // Table data (Phase 6). Pages, counts and cells are built in `dbc_core::data` from the
     // dialect and run through `query_params` (D-022).
     async fn query_params(&self, sql: &str, params: &[Value], options: &ExecuteOptions) -> Result<StatementOutcome, DbError>;

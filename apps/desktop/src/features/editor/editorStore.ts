@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 import {
   type AppError,
+  type NamespaceRef,
   type QueryResult,
   type StatementRange,
   queryCancel,
@@ -11,6 +12,8 @@ import {
   type PlanReport,
   sqlSplit,
   tabClose,
+  tabNamespace,
+  tabNamespaceSet,
   toAppError,
   type TransactionState,
   transactionFinish,
@@ -74,6 +77,10 @@ export type EditorTab = {
   split: { text: string; ranges: StatementRange[] } | null;
   /** Manual transaction mode, as the backend last reported it (deferred feature 2). */
   transaction: TransactionState;
+  /** The database the tab runs in (D-046); `null` is the connection's own. */
+  namespace: NamespaceRef | null;
+  /** The backend has `namespace` for this tab; false for a restored tab until it runs. */
+  namespaceApplied: boolean;
 };
 
 export type NewTab = {
@@ -81,6 +88,7 @@ export type NewTab = {
   text?: string;
   rowLimit?: number;
   savedQueryId?: string | null;
+  namespace?: NamespaceRef | null;
 };
 
 type EditorState = {
@@ -112,6 +120,8 @@ type EditorState = {
   refreshStatement: (tabId: string, index: number) => Promise<void>;
   /** Switches between auto-commit and manual; rejects while a transaction is open. */
   setManual: (tabId: string, manual: boolean) => Promise<void>;
+  /** Makes `namespace` the tab's database; rejects with the backend's error. */
+  setNamespace: (tabId: string, namespace: NamespaceRef) => Promise<void>;
   /** Commits (`true`) or rolls back the open transaction. */
   finishTransaction: (tabId: string, commit: boolean) => Promise<void>;
   /** Closes the tab and its backend connection. */
@@ -139,6 +149,13 @@ function noStatement(): AppError {
 export function shownResult(tab: EditorTab | undefined): QueryResult | null {
   if (!tab?.run || typeof tab.shown !== "number") return null;
   return tab.run.statements[tab.shown]?.result ?? null;
+}
+
+/** The tab's session can switch databases per tab (MySQL). */
+function switchesDatabases(sessionId: string): boolean {
+  return Object.values(useSessions.getState().sessions).some(
+    (s) => s.sessionId === sessionId && s.capabilities.multipleDatabases,
+  );
 }
 
 export function tabsOf(state: { tabs: Record<string, EditorTab> }, sessionId: string): EditorTab[] {
@@ -262,7 +279,7 @@ export const useEditor = create<EditorState>()((set, get) => {
     confirmed: boolean,
   ) => {
     const tab = get().tabs[tabId];
-    if (!tab) return;
+    if (!tab || !(await applyNamespace(tabId))) return;
     update(tabId, { notice: null, running: true, startedAt: Date.now() });
     try {
       const report = analyze
@@ -287,6 +304,7 @@ export const useEditor = create<EditorState>()((set, get) => {
       update(tabId, { confirmation: { statements } });
       return;
     }
+    if (!(await applyNamespace(tabId))) return;
     const plural = statements.length === 1 ? "statement" : "statements";
     update(tabId, {
       running: true,
@@ -307,7 +325,38 @@ export const useEditor = create<EditorState>()((set, get) => {
       if (!(await runOne(tabId, index, confirmed))) break;
     }
     update(tabId, { running: false, startedAt: null, shown: last });
-    await syncTransaction(tabId);
+    await Promise.all([syncTransaction(tabId), syncNamespace(tabId)]);
+  };
+
+  /** Sends a restored tab's database to the backend before it runs anything there. Returns
+   * false, with the reason as the tab's notice, when that fails. */
+  const applyNamespace = async (tabId: string): Promise<boolean> => {
+    const tab = get().tabs[tabId];
+    if (!tab?.namespace || tab.namespaceApplied) return true;
+    try {
+      await tabNamespaceSet(tab.sessionId, tabId, tab.namespace);
+      update(tabId, { namespaceApplied: true });
+      return true;
+    } catch (caught) {
+      const error = toAppError(caught);
+      update(tabId, {
+        notice: { ...error, message: `Can't use ${tab.namespace.schema ?? ""}: ${error.message}` },
+      });
+      return false;
+    }
+  };
+
+  /** After a `USE`, shows the database the tab's connection is now in. */
+  const syncNamespace = async (tabId: string) => {
+    const tab = get().tabs[tabId];
+    const ranUse = tab?.run?.statements.some((s) => s.result?.statementClass === "session");
+    if (!tab || !ranUse || !switchesDatabases(tab.sessionId)) return;
+    try {
+      const namespace = await tabNamespace(tab.sessionId, tabId);
+      update(tabId, { namespace, namespaceApplied: true });
+    } catch {
+      // The session is gone (closed or lost); its tabs are dropped elsewhere.
+    }
   };
 
   /** Asks the backend: statements may have opened or ended a transaction, or lost it. */
@@ -359,6 +408,8 @@ export const useEditor = create<EditorState>()((set, get) => {
         transaction: { manual: false, open: false },
         explained: null,
         analyzeConfirmation: null,
+        namespace: init.namespace ?? null,
+        namespaceApplied: !init.namespace,
       };
       set({ tabs: { ...get().tabs, [tabId]: tab } });
       useWorkspace.getState().openEditor(sessionId, tabId);
@@ -468,6 +519,13 @@ export const useEditor = create<EditorState>()((set, get) => {
       update(tabId, { transaction });
     },
 
+    setNamespace: async (tabId, namespace) => {
+      const tab = get().tabs[tabId];
+      if (!tab || tab.running) return;
+      await tabNamespaceSet(tab.sessionId, tabId, namespace);
+      update(tabId, { namespace, namespaceApplied: true, notice: null });
+    },
+
     finishTransaction: async (tabId, commit) => {
       const tab = get().tabs[tabId];
       if (!tab || tab.running) return;
@@ -545,6 +603,8 @@ export const useEditor = create<EditorState>()((set, get) => {
         explained: null,
         split: null,
         transaction: { manual: false, open: false },
+        namespace: null,
+        namespaceApplied: true,
       });
       useWorkspace.getState().close(tab.sessionId, tabId);
       useWorkspace.getState().openEditor(sessionId, tabId);

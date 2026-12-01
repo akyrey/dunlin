@@ -2,7 +2,11 @@ use dbc_store::ConnectionDraft;
 
 use crate::connect::{self, connect_error};
 use crate::error::AppError;
-use crate::ipc::{ConnectionIdArgs, ConnectionSecrets, SessionIdArgs, SessionInfo, TabArgs};
+use dbc_core::schema::NamespaceRef;
+
+use crate::ipc::{
+    ConnectionIdArgs, ConnectionSecrets, SessionIdArgs, SessionInfo, TabArgs, TabNamespaceArgs,
+};
 use crate::state::AppState;
 
 /// Opens the tunnel (if any), then the session's metadata connection through it.
@@ -52,6 +56,36 @@ pub async fn tab_close(state: &AppState, args: TabArgs) -> Result<(), AppError> 
     let session = state.sessions.get(&args.session_id).await?;
     session
         .close_tab(&args.tab_id)
+        .await
+        .map_err(AppError::from)
+}
+
+/// Makes a database the tab's own (D-046): `USE` on its connection, again after a reconnect.
+pub async fn tab_namespace_set(state: &AppState, args: TabNamespaceArgs) -> Result<(), AppError> {
+    let session = state.sessions.get(&args.session_id).await?;
+    if !session.capabilities.multiple_databases {
+        return Err(AppError::invalid("This connection cannot switch databases"));
+    }
+    if args.namespace.schema.as_deref().is_none_or(str::is_empty) {
+        return Err(AppError::invalid("Choose a database"));
+    }
+    match session.use_namespace(&args.tab_id, args.namespace).await {
+        Ok(()) => Ok(()),
+        Err(_) if session.tunnel_lost() => {
+            Err(super::queries::tunnel_lost(state, &session.id).await)
+        }
+        Err(error) => Err(AppError::from(error)),
+    }
+}
+
+/// The tab's current database, which a `USE` statement it ran may have changed.
+pub async fn tab_namespace(
+    state: &AppState,
+    args: TabArgs,
+) -> Result<Option<NamespaceRef>, AppError> {
+    let session = state.sessions.get(&args.session_id).await?;
+    session
+        .tab_namespace(&args.tab_id)
         .await
         .map_err(AppError::from)
 }
