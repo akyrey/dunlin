@@ -2,6 +2,12 @@
 
 All notable changes to Dunlin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). The version lives in the workspace `Cargo.toml` only.
 
+## [0.5.1] - 2026-12-01
+
+### Fixed
+
+- Queries on a MySQL connection saved without a database no longer fail with "No database selected": each query tab has a Database picker. The choice applies to that tab only, is kept across reconnects and restarts, and follows a `USE` typed in the tab.
+
 ## [0.5.0] - 2026-11-26
 
 ### Added
