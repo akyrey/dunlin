@@ -16,6 +16,7 @@ type Props = {
 };
 
 const DRAG_TYPE = "application/x-dunlin-tab";
+const MIDDLE_BUTTON = 1;
 
 /** Editor and table tabs: select, close, rename (double-click), reorder (drag), new. */
 export function TabStrip({ sessionId, views, active, tabs, color, onClose }: Props) {
@@ -36,6 +37,16 @@ export function TabStrip({ sessionId, views, active, tabs, color, onClose }: Pro
           <div
             key={view.key}
             draggable
+            onMouseDown={(e) => {
+              // Stops the platform starting autoscroll (or a paste) on middle-click.
+              // The rename field keeps its own middle-click (a paste on Linux).
+              if (e.button === MIDDLE_BUTTON && renaming !== view.key) e.preventDefault();
+            }}
+            onAuxClick={(e) => {
+              if (e.button !== MIDDLE_BUTTON || renaming === view.key) return;
+              e.preventDefault();
+              onClose(view);
+            }}
             onDragStart={(e) => {
               e.dataTransfer.setData(DRAG_TYPE, view.key);
               e.dataTransfer.effectAllowed = "move";
