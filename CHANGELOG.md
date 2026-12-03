@@ -2,6 +2,19 @@
 
 All notable changes to Dunlin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). The version lives in the workspace `Cargo.toml` only.
 
+## [0.7.0] - 2026-12-03
+
+### Added
+
+- Format and Minify buttons when editing a JSON value in the cell viewer. Text that is not valid JSON is reported and left as it is.
+- Redis and Valkey values can be formatted as JSON too, with the same buttons.
+- Refresh a connection or a single database from the schema tree's context menu.
+- A middle click on a tab closes it.
+
+### Changed
+
+- Redis and Valkey keys are browsed in a Keys tab in the main area instead of the sidebar: the key list on the left, the selected key's value beside it. Key names and the value editor are larger, and every value is edited in a multi-line box.
+
 ## [0.6.0] - 2026-12-01
 
 ### Added
