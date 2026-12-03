@@ -1,6 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import type { ObjectSummary } from "../../ipc";
+import { createMockBackend } from "../../test/mockBackend";
 import { SESSION_KEY, namespaceKey, namespaceNodeKey, useSchema } from "./schemaStore";
 import { SchemaTree, type TreeSessionInfo } from "./SchemaTree";
 
@@ -33,6 +36,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  clearMocks();
   vi.restoreAllMocks();
 });
 
@@ -94,6 +98,51 @@ describe("SchemaTree", () => {
 
     const table = screen.getByRole("button", { name: "users" }).closest("[data-session-row]");
     expect(table).toHaveStyle({ boxShadow: "inset 2px 0 0 #ef4444" });
+  });
+
+  describe("refresh from the context menu", () => {
+    function recordCommands() {
+      const backend = createMockBackend();
+      const calls: string[] = [];
+      mockIPC((cmd, args) => {
+        calls.push(cmd);
+        return backend(cmd, args);
+      });
+      return calls;
+    }
+
+    it("reloads a namespace's objects from its context menu", async () => {
+      useSchema.setState({ filter: "", showSystem: false, trees: { s1: loadedTree("users") } });
+      const calls = recordCommands();
+      render(<SchemaTree sessions={[session("s1", "Prod")]} />);
+
+      fireEvent.contextMenu(screen.getByRole("button", { name: /main/ }));
+      const menu = screen.getByRole("menu", { name: "Actions for main" });
+      await userEvent.click(within(menu).getByRole("menuitem", { name: "Refresh" }));
+
+      await waitFor(() => {
+        expect(calls).toContain("schema_objects");
+      });
+      expect(calls).toContain("schema_refresh");
+      expect(calls).not.toContain("schema_namespaces");
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it("reloads the whole session from the session row's context menu", async () => {
+      useSchema.setState({ filter: "", showSystem: false, trees: { s1: loadedTree("users") } });
+      const calls = recordCommands();
+      render(<SchemaTree sessions={[session("s1", "Prod")]} />);
+
+      fireEvent.contextMenu(screen.getByRole("button", { name: /Prod/ }));
+      const menu = screen.getByRole("menu", { name: "Actions for Prod" });
+      await userEvent.click(within(menu).getByRole("menuitem", { name: "Refresh" }));
+
+      await waitFor(() => {
+        expect(calls).toContain("schema_namespaces");
+      });
+      expect(calls).toContain("schema_refresh");
+      expect(calls).toContain("schema_objects");
+    });
   });
 
   it("renders nothing without open sessions", () => {

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ContextMenu, NO_TEXT_SUBSTITUTION } from "@roost/ui";
 
-import { type AppError, type DriverKind, toAppError } from "../../ipc";
+import { type AppError, type DriverKind, type NamespaceRef, toAppError } from "../../ipc";
 import { ConnectionMark } from "../connections/ConnectionMark";
 import { type ObjectAction, OBJECT_ACTIONS, runObjectAction } from "./actions";
 import { SESSION_KEY, useSchema } from "./schemaStore";
@@ -22,13 +22,18 @@ export type TreeSessionInfo = {
 };
 
 type ObjectRow = Extract<TreeRow, { kind: "object" }>;
-type Menu = { row: ObjectRow; connectionId: string; x: number; y: number };
+type Point = { x: number; y: number };
+type Menu =
+  | ({ kind: "object"; row: ObjectRow } & Point)
+  | ({ kind: "refresh"; label: string; sessionId: string; namespace?: NamespaceRef } & Point);
+type RefreshTarget = Extract<TreeRow, { kind: "session" | "namespace" }>;
 
 const KIND_LABEL = { table: "table", view: "view", materialized_view: "materialized view" };
 
 /** The schema browser: every open session, lazily loaded and virtualised (task 4.8). */
 export function SchemaTree({ sessions }: { sessions: TreeSessionInfo[] }) {
-  const { trees, filter, showSystem, setFilter, setShowSystem, toggle, refresh } = useSchema();
+  const { trees, filter, showSystem, setFilter, setShowSystem, toggle, refresh, refreshNamespace } =
+    useSchema();
   const [menu, setMenu] = useState<Menu | null>(null);
   const [actionError, setActionError] = useState<AppError | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -152,7 +157,17 @@ export function SchemaTree({ sessions }: { sessions: TreeSessionInfo[] }) {
                   }
                   onAction={(action, r) => void act(action, r)}
                   onMenu={(r, x, y) => {
-                    setMenu({ row: r, connectionId: connectionOf(r.sessionId), x, y });
+                    setMenu({ kind: "object", row: r, x, y });
+                  }}
+                  onRefreshMenu={(r, x, y) => {
+                    setMenu({
+                      kind: "refresh",
+                      label: r.label,
+                      sessionId: r.sessionId,
+                      namespace: r.kind === "namespace" ? r.namespace : undefined,
+                      x,
+                      y,
+                    });
                   }}
                 />
               </div>
@@ -160,7 +175,7 @@ export function SchemaTree({ sessions }: { sessions: TreeSessionInfo[] }) {
           })}
         </div>
       </div>
-      {menu && (
+      {menu?.kind === "object" && (
         <ContextMenu
           label={`Actions for ${menu.row.object.name}`}
           x={menu.x}
@@ -169,6 +184,23 @@ export function SchemaTree({ sessions }: { sessions: TreeSessionInfo[] }) {
             label,
             onSelect: () => void act(action, menu.row),
           }))}
+          onClose={closeMenu}
+        />
+      )}
+      {menu?.kind === "refresh" && (
+        <ContextMenu
+          label={`Actions for ${menu.label}`}
+          x={menu.x}
+          y={menu.y}
+          items={[
+            {
+              label: "Refresh",
+              onSelect: () => {
+                if (menu.namespace) void refreshNamespace(menu.sessionId, menu.namespace);
+                else void refresh(menu.sessionId);
+              },
+            },
+          ]}
           onClose={closeMenu}
         />
       )}
@@ -192,9 +224,10 @@ type RowProps = {
   onToggle: (row: TreeRow) => void;
   onAction: (action: ObjectAction, row: ObjectRow) => void;
   onMenu: (row: ObjectRow, x: number, y: number) => void;
+  onRefreshMenu: (row: RefreshTarget, x: number, y: number) => void;
 };
 
-function Row({ row, session, onToggle, onAction, onMenu }: RowProps) {
+function Row({ row, session, onToggle, onAction, onMenu, onRefreshMenu }: RowProps) {
   const level = row.depth + 1;
   switch (row.kind) {
     case "session":
@@ -207,6 +240,11 @@ function Row({ row, session, onToggle, onAction, onMenu }: RowProps) {
             className="flex h-6 w-full items-center gap-1 truncate pr-2 text-left text-sm hover:bg-zinc-800/60"
             onClick={() => {
               onToggle(row);
+            }}
+            onContextMenu={(e) => {
+              if (row.kind === "group") return;
+              e.preventDefault();
+              onRefreshMenu(row, e.clientX, e.clientY);
             }}
           >
             <span aria-hidden="true" className="w-3 text-zinc-500">

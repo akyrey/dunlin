@@ -37,6 +37,8 @@ type SchemaState = {
   reload: (sessionId: string) => Promise<void>;
   /** Clears the backend cache, then reloads. */
   refresh: (sessionId: string) => Promise<void>;
+  /** Clears the backend cache, then reloads just one namespace's objects. */
+  refreshNamespace: (sessionId: string, namespace: NamespaceRef) => Promise<void>;
   dropSession: (sessionId: string) => void;
 };
 
@@ -158,6 +160,23 @@ export const useSchema = create<SchemaState>()((set, get) => {
         return;
       }
       await Promise.all([get().reload(sessionId), useCompletion.getState().reload(sessionId)]);
+    },
+
+    refreshNamespace: async (sessionId, namespace) => {
+      try {
+        await schemaRefresh(sessionId);
+      } catch (caught) {
+        patch(sessionId, (t) => ({
+          ...t,
+          objects: { ...t.objects, [namespaceKey(namespace)]: failed(caught) },
+        }));
+        return;
+      }
+      // The backend cache is cleared for the whole session, so completions are reloaded too.
+      await Promise.all([
+        loadObjects(sessionId, namespace),
+        useCompletion.getState().reload(sessionId),
+      ]);
     },
 
     dropSession: (sessionId) => {

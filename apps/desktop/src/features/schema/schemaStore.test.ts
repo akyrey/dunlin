@@ -1,5 +1,6 @@
 import type { Namespace, ObjectSummary } from "../../ipc";
 import * as ipc from "../../ipc";
+import { useCompletion } from "../editor/completionStore";
 import { SESSION_KEY, namespaceKey, namespaceNodeKey, useSchema } from "./schemaStore";
 
 vi.mock("../../ipc", async (importOriginal) => {
@@ -76,6 +77,50 @@ describe("schema store", () => {
     expect(tree()?.objects[namespaceKey(ns("main").namespace)]).toMatchObject({
       data: [{ name: "t" }, { name: "u" }],
     });
+  });
+
+  it("refreshNamespace clears the cache and reloads only that namespace", async () => {
+    vi.mocked(ipc.schemaNamespaces).mockResolvedValue([ns("a"), ns("b")]);
+    vi.mocked(ipc.schemaObjects).mockResolvedValue(tables);
+    const a = ns("a").namespace;
+    const b = ns("b").namespace;
+    await useSchema.getState().toggle("s1", SESSION_KEY);
+    await useSchema.getState().toggle("s1", namespaceNodeKey(a), a);
+    await useSchema.getState().toggle("s1", namespaceNodeKey(b), b);
+    vi.mocked(ipc.schemaObjects).mockClear();
+    const before = tree();
+    vi.mocked(ipc.schemaObjects).mockResolvedValue([]);
+
+    await useSchema.getState().refreshNamespace("s1", a);
+
+    expect(ipc.schemaRefresh).toHaveBeenCalledWith("s1");
+    expect(ipc.schemaObjects).toHaveBeenCalledTimes(1);
+    expect(ipc.schemaObjects).toHaveBeenCalledWith("s1", a);
+    expect(tree()?.objects[namespaceKey(a)]).toEqual({ status: "loaded", data: [] });
+    expect(tree()?.objects[namespaceKey(b)]).toEqual({ status: "loaded", data: tables });
+    expect(tree()).not.toBe(before);
+  });
+
+  it("refreshNamespace also reloads the session's completions", async () => {
+    const reload = vi.fn(() => Promise.resolve());
+    useCompletion.setState({ reload });
+    vi.mocked(ipc.schemaObjects).mockResolvedValue([]);
+    useSchema.setState({ trees: { s1: { objects: {}, expanded: {} } } });
+
+    await useSchema.getState().refreshNamespace("s1", ns("a").namespace);
+
+    expect(reload).toHaveBeenCalledWith("s1");
+  });
+
+  it("refreshNamespace shows a failed cache clear on that namespace", async () => {
+    const a = ns("a").namespace;
+    useSchema.setState({ trees: { s1: { objects: {}, expanded: {} } } });
+    vi.mocked(ipc.schemaRefresh).mockRejectedValue({ code: "not_found", message: "gone" });
+
+    await useSchema.getState().refreshNamespace("s1", a);
+
+    expect(tree()?.objects[namespaceKey(a)]).toMatchObject({ status: "failed" });
+    expect(ipc.schemaObjects).not.toHaveBeenCalled();
   });
 
   it("a failed refresh is shown on the session", async () => {
