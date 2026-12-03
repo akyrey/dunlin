@@ -176,6 +176,22 @@ describe("table editing", () => {
     expect(pendingStatus()).toHaveTextContent("1 edited");
   });
 
+  it("formats JSON in the cell viewer editor, and refuses text that is not JSON", async () => {
+    show("documents");
+    await userEvent.dblClick(await screen.findByRole("gridcell", { name: /broken/ }));
+
+    const editor = await screen.findByLabelText("Edit body");
+    replaceEditorText(editor, '{"a":[1,2]}');
+    await userEvent.click(screen.getByRole("button", { name: "Format" }));
+    const lines = () => [...editor.querySelectorAll(".cm-line")].map((line) => line.textContent);
+    expect(lines()).toEqual(["{", '  "a": [', "    1,", "    2", "  ]", "}"]);
+
+    replaceEditorText(editor, "{oops");
+    await userEvent.click(screen.getByRole("button", { name: "Format" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Not valid JSON");
+    expect(lines()).toEqual(["{oops"]);
+  });
+
   it("explains why a table cannot be edited", () => {
     const info = { kind: "table", rowKey: ["id"] } as Parameters<typeof readOnlyReason>[0];
     expect(readOnlyReason(info, true)).toMatch(/Read-only connection/);

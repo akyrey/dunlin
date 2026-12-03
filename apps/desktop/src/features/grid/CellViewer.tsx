@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button, copyWithToast } from "@roost/ui";
 import { type AppError, type Value, toAppError } from "../../ipc";
 import { decodeBase64, hexDump, imageType } from "../../lib/binary";
+import { JsonFormatActions } from "../../components/JsonFormatActions";
 import { prettyJson } from "../../lib/json";
 import { formatSize, rawText } from "../../lib/value";
 import { prettyXml } from "../../lib/xml";
@@ -69,6 +70,7 @@ export function CellViewer({
   const [wrap, setWrap] = useState(true);
   const shown = full?.for === value ? full.value : value;
   const truncated = isTruncated(shown);
+  const language = editLanguage(shown, column.category);
 
   const load = async () => {
     if (!loadFull) return;
@@ -178,7 +180,8 @@ export function CellViewer({
             <CodeEditor
               initialText={draft}
               label={`Edit ${column.name}`}
-              language={editLanguage(shown, column.category)}
+              text={draft}
+              language={language}
               wrap={wrap}
               invalid={invalid !== null}
               onChange={(text) => {
@@ -191,7 +194,18 @@ export function CellViewer({
                 {invalid}
               </p>
             )}
-            <div className="flex justify-end gap-2">
+            <div className="flex items-center justify-end gap-2">
+              {language === "json" && (
+                <div className="mr-auto min-w-0">
+                  <JsonFormatActions
+                    text={draft}
+                    onChange={(next) => {
+                      setDraft(next);
+                      setInvalid(null);
+                    }}
+                  />
+                </div>
+              )}
               <Button
                 variant="ghost"
                 className="text-xs"
