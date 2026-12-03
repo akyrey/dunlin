@@ -20,7 +20,7 @@ export function KeyActions({ name, onAction, onInvalid }: Props) {
   const [ttl, setTtl] = useState("");
   const [newName, setNewName] = useState(name);
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 px-3 py-1.5 text-xs">
+    <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 px-3 py-1.5 text-sm">
       <form
         className="flex items-center gap-1"
         onSubmit={(e) => {
@@ -31,7 +31,7 @@ export function KeyActions({ name, onAction, onInvalid }: Props) {
         }}
       >
         <input
-          className="input w-24 py-0.5 font-mono text-xs"
+          className="input w-24 py-0.5 font-mono text-sm"
           aria-label="TTL in seconds"
           placeholder="seconds"
           inputMode="decimal"
@@ -40,7 +40,7 @@ export function KeyActions({ name, onAction, onInvalid }: Props) {
             setTtl(e.target.value);
           }}
         />
-        <Button type="submit" variant="ghost" className="py-0.5 text-xs">
+        <Button type="submit" variant="ghost" className="py-0.5 text-sm">
           {ttl.trim() === "" ? "Persist" : "Set TTL"}
         </Button>
       </form>
@@ -54,20 +54,20 @@ export function KeyActions({ name, onAction, onInvalid }: Props) {
         }}
       >
         <input
-          className="input w-48 py-0.5 font-mono text-xs"
+          className="input w-48 py-0.5 font-mono text-sm"
           aria-label="New key name"
           value={newName}
           onChange={(e) => {
             setNewName(e.target.value);
           }}
         />
-        <Button type="submit" variant="ghost" className="py-0.5 text-xs">
+        <Button type="submit" variant="ghost" className="py-0.5 text-sm">
           Rename
         </Button>
       </form>
       <Button
         variant="ghost"
-        className="ml-auto py-0.5 text-xs text-rose-300"
+        className="ml-auto py-0.5 text-sm text-rose-300"
         onClick={() => {
           onAction({ kind: "delete", edit: { kind: "delete" } });
         }}

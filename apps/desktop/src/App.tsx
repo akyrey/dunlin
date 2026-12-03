@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Button, ConfirmDialog, PanelBoundary, SidebarResizer, Toaster, toast } from "@roost/ui";
-import { KeyBrowser } from "./features/keys/KeyBrowser";
 import { StatusBar } from "./components/StatusBar";
 import { ConnectionForm } from "./features/connections/ConnectionForm";
 import { ConnectionList } from "./features/connections/ConnectionList";
@@ -94,30 +93,11 @@ function AppShell() {
   );
   const editingSavedSecrets = profiles.find((p) => p.id === editing?.id)?.savedSecrets ?? [];
   const firstDriver = drivers[0];
-  const keySessions = useMemo(
-    () =>
-      profiles.flatMap((profile) => {
-        const session = sessions[profile.id];
-        return session?.capabilities.keyValue
-          ? [
-              {
-                connectionId: profile.id,
-                sessionId: session.sessionId,
-                label: profile.name,
-                driver: profile.driver,
-                color: profile.color,
-                readOnly: session.readOnly,
-              },
-            ]
-          : [];
-      }),
-    [profiles, sessions],
-  );
   const treeSessions = useMemo(
     () =>
       profiles.flatMap((profile) => {
         const session = sessions[profile.id];
-        // Key-value stores have no schema; the key browser shows them instead.
+        // Key-value stores have no schema; the Keys view in the workspace shows them instead.
         return session && !session.capabilities.keyValue
           ? [
               {
@@ -300,9 +280,6 @@ function AppShell() {
               {loadError ? loadError.message : actionError && describeConnectError(actionError)}
             </p>
           )}
-          <PanelBoundary name="key browser">
-            <KeyBrowser sessions={keySessions} />
-          </PanelBoundary>
           <PanelBoundary name="schema tree">
             <SchemaTree sessions={treeSessions} />
           </PanelBoundary>

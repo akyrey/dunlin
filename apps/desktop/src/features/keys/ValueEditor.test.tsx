@@ -78,4 +78,39 @@ describe("ValueEditor", () => {
     fireEvent.change(screen.getByLabelText("Field"), { target: { value: "b" } });
     expect(hash.onInputs).toHaveBeenCalledWith({ field: "b" });
   });
+
+  it("uses a text area for the value of every type that edits one", () => {
+    for (const keyType of ["string", "hash", "list"]) {
+      const view = show(keyType, {});
+      expect(screen.getByLabelText("Value").tagName).toBe("TEXTAREA");
+      view.unmount();
+    }
+  });
+
+  it("pretty-prints a JSON value with Format", async () => {
+    const { onInputs, onInvalid } = show("hash", { field: "a", value: '{"x":[1,2],"y":null}' });
+
+    await userEvent.click(screen.getByRole("button", { name: "Format" }));
+
+    expect(onInputs).toHaveBeenCalledWith({
+      field: "a",
+      value: '{\n  "x": [\n    1,\n    2\n  ],\n  "y": null\n}',
+    });
+    expect(onInvalid).not.toHaveBeenCalled();
+  });
+
+  it("reports a value that is not JSON and leaves it alone", async () => {
+    const { onInputs, onInvalid } = show("string", { value: "{oops" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Format" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Not valid JSON");
+    expect(onInvalid).not.toHaveBeenCalled();
+    expect(onInputs).not.toHaveBeenCalled();
+  });
+
+  it("offers no Format for types without a value input", () => {
+    show("set", { member: "m" });
+    expect(screen.queryByRole("group", { name: "Format JSON" })).toBeNull();
+  });
 });

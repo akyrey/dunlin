@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { useToasts } from "@roost/ui";
 import { createMockBackend } from "../../test/mockBackend";
 import { useWorkspace, workspaceOf } from "../workspace/workspaceStore";
-import { KeyBrowser } from "./KeyBrowser";
+import { KeysView } from "./KeysView";
 import { useKeys } from "./keysStore";
 
 let calls: { cmd: string; args: Record<string, unknown> }[] = [];
@@ -34,21 +34,16 @@ const session = {
 };
 const keys = () => screen.getByRole("list", { name: "Keys" });
 
-describe("KeyBrowser", () => {
-  it("shows nothing without key-value sessions", () => {
-    const { container } = render(<KeyBrowser sessions={[]} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
+describe("KeysView", () => {
   it("marks the session with its database logo", () => {
-    render(<KeyBrowser sessions={[session]} />);
+    render(<KeysView session={session} />);
 
     const keysOf = screen.getByRole("region", { name: "Keys of Cache" });
     expect(within(keysOf).getByRole("img", { name: "Redis / Valkey" })).toBeInTheDocument();
   });
 
   it("scans, loads more, searches and opens a key", async () => {
-    render(<KeyBrowser sessions={[session]} />);
+    render(<KeysView session={session} />);
 
     // user:1 and user:2 share a collapsed folder.
     const user = await within(keys()).findByRole("button", { name: "user, 2 keys" });
@@ -76,11 +71,76 @@ describe("KeyBrowser", () => {
     await userEvent.click(screen.getByRole("button", { name: "Scan" }));
     await userEvent.click(await within(keys()).findByRole("button", { name: "session, 1 key" }));
     await userEvent.click(within(keys()).getByRole("button", { name: "session:abc" }));
-    expect(workspaceOf(useWorkspace.getState(), "s1").active).toBe(`key:${btoa("session:abc")}`);
+    // The key shows in the detail pane, not in a tab.
+    expect(await screen.findByLabelText("Value")).toHaveValue("token");
+    expect(within(keys()).getByRole("button", { name: "session:abc" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(workspaceOf(useWorkspace.getState(), "s1").views).toEqual([]);
+  });
+
+  it("asks for a selection before showing a key", () => {
+    render(<KeysView session={session} />);
+    expect(screen.getByText("Select a key to see its value.")).toBeInTheDocument();
+  });
+
+  it("opens the selected key in a tab of its own by button or double-click", async () => {
+    render(<KeysView session={session} />);
+    await userEvent.click(await within(keys()).findByRole("button", { name: "user, 2 keys" }));
+
+    await userEvent.dblClick(within(keys()).getByRole("button", { name: "user:1" }));
+    expect(workspaceOf(useWorkspace.getState(), "s1").active).toBe(`key:${btoa("user:1")}`);
+
+    await userEvent.click(within(keys()).getByRole("button", { name: "user:2" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open in tab" }));
+    expect(workspaceOf(useWorkspace.getState(), "s1").active).toBe(`key:${btoa("user:2")}`);
+  });
+
+  it("clears the detail pane when the shown key is deleted", async () => {
+    render(<KeysView session={session} />);
+    await userEvent.click(await within(keys()).findByRole("button", { name: "user, 2 keys" }));
+    await userEvent.click(within(keys()).getByRole("button", { name: "user:1" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete key" }));
+    const preview = await screen.findByRole("dialog", { name: "Run these commands?" });
+    await userEvent.click(await within(preview).findByRole("button", { name: "Apply" }));
+
+    expect(await screen.findByText("Select a key to see its value.")).toBeInTheDocument();
+  });
+
+  it("closes the key's own tab when it is deleted from the detail pane", async () => {
+    render(<KeysView session={session} />);
+    await userEvent.click(await within(keys()).findByRole("button", { name: "user, 2 keys" }));
+    await userEvent.click(within(keys()).getByRole("button", { name: "user:1" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open in tab" }));
+    const tab = `key:${btoa("user:1")}`;
+    expect(workspaceOf(useWorkspace.getState(), "s1").views.map((v) => v.key)).toContain(tab);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete key" }));
+    const preview = await screen.findByRole("dialog", { name: "Run these commands?" });
+    await userEvent.click(await within(preview).findByRole("button", { name: "Apply" }));
+
+    await screen.findByText("Select a key to see its value.");
+    expect(workspaceOf(useWorkspace.getState(), "s1").views.map((v) => v.key)).not.toContain(tab);
+  });
+
+  it("keeps the last scan when it is shown again", async () => {
+    const first = render(<KeysView session={session} />);
+    const input = screen.getByRole("textbox", { name: "Key pattern" });
+    await userEvent.clear(input);
+    await userEvent.type(input, "user:*{Enter}");
+    await within(keys()).findByRole("button", { name: "user, 2 keys" });
+    first.unmount();
+    const scans = calls.filter((c) => c.cmd === "kv_scan").length;
+
+    render(<KeysView session={session} />);
+
+    expect(screen.getByRole("textbox", { name: "Key pattern" })).toHaveValue("user:*");
+    expect(calls.filter((c) => c.cmd === "kv_scan")).toHaveLength(scans);
   });
 
   it("creates a key after checking the name and previewing the command", async () => {
-    render(<KeyBrowser sessions={[session]} />);
+    render(<KeysView session={session} />);
     await within(keys()).findAllByRole("button");
 
     await userEvent.click(screen.getByRole("button", { name: "New key" }));
@@ -114,7 +174,8 @@ describe("KeyBrowser", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(useToasts.getState().toasts.map((t) => t.message)).toContain("Created user:9");
-    expect(workspaceOf(useWorkspace.getState(), "s1").active).toBe(`key:${btoa("user:9")}`);
+    // The new key is selected in the detail pane.
+    expect(await screen.findByTitle("user:9")).toBeInTheDocument();
     expect(calls.filter((c) => c.cmd === "kv_edit").map((c) => c.args.preview)).toEqual([
       true,
       true,
@@ -123,7 +184,7 @@ describe("KeyBrowser", () => {
   });
 
   it("refuses a bad sorted-set score before asking the backend", async () => {
-    render(<KeyBrowser sessions={[session]} />);
+    render(<KeysView session={session} />);
     await within(keys()).findAllByRole("button");
 
     await userEvent.click(screen.getByRole("button", { name: "New key" }));
@@ -140,7 +201,7 @@ describe("KeyBrowser", () => {
   });
 
   it("offers no new key on a read-only connection", async () => {
-    render(<KeyBrowser sessions={[{ ...session, readOnly: true }]} />);
+    render(<KeysView session={{ ...session, readOnly: true }} />);
     await within(keys()).findAllByRole("button");
     expect(screen.queryByRole("button", { name: "New key" })).toBeNull();
   });

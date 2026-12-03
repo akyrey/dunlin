@@ -81,4 +81,16 @@ describe("workspace store", () => {
 
     expect(useWorkspace.getState().workspaces).toEqual({});
   });
+
+  it("opens one Keys view per session and focuses it again", () => {
+    useWorkspace.getState().openKeys("s1");
+    useWorkspace.getState().openEditor("s1", "t1");
+    useWorkspace.getState().openKeys("s1");
+    useWorkspace.getState().openKeys("s2");
+
+    expect(keys()).toEqual(["keys", "t1"]);
+    expect(current().views[0]).toEqual({ kind: "keys", key: "keys" });
+    expect(current().active).toBe("keys");
+    expect(workspaceOf(useWorkspace.getState(), "s2").views).toHaveLength(1);
+  });
 });

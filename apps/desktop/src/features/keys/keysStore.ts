@@ -25,6 +25,8 @@ type KeysState = {
   search: (sessionId: string, pattern: string) => Promise<void>;
   /** Continues the scan. */
   more: (sessionId: string) => Promise<void>;
+  /** Forgets an ended session's list. */
+  dropSession: (sessionId: string) => void;
 };
 
 export function listOf(state: Pick<KeysState, "lists">, sessionId: string): KeyList {
@@ -78,6 +80,11 @@ export const useKeys = create<KeysState>()((set, get) => {
       const list = listOf(get(), sessionId);
       if (list.loading || list.cursor === null) return;
       await step(sessionId, list.pattern, list.cursor, list.keys);
+    },
+    dropSession: (sessionId) => {
+      set({
+        lists: Object.fromEntries(Object.entries(get().lists).filter(([k]) => k !== sessionId)),
+      });
     },
   };
 });

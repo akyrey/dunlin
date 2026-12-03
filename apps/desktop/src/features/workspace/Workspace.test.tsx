@@ -9,7 +9,9 @@ import { useEditor } from "../editor/editorStore";
 import { saveTabs } from "../editor/persistence";
 import { useSchema } from "../schema/schemaStore";
 import { useSessions } from "../sessions/sessionsStore";
-import { useWorkspace } from "./workspaceStore";
+import { Workspace } from "./Workspace";
+import { redisDriver, sessionFor, sqliteProfile } from "../../test/fixtures";
+import { useWorkspace, workspaceOf } from "./workspaceStore";
 
 const mod = /Mac/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
 
@@ -174,5 +176,43 @@ describe("workspace tabs", () => {
     fireEvent.keyDown(window, { key: "®", code: "KeyR", altKey: true, ...mod });
 
     expect(screen.getByRole("region", { name: "Results" })).toHaveFocus();
+  });
+});
+
+describe("key-value workspace", () => {
+  const profile = sqliteProfile({ id: "r1", name: "Cache", driver: "redis" });
+  const session = sessionFor(profile, "rs1");
+
+  it("opens on the Keys view, lists keys in the centre and shows a selected key", async () => {
+    expect(redisDriver.capabilities.keyValue).toBe(true);
+    render(<Workspace session={session} profile={profile} />);
+
+    const strip = await screen.findByRole("tablist", { name: "Open tabs" });
+    expect(titles(strip)).toEqual(["⚿Keys", "Query 1"]);
+    expect(workspaceOf(useWorkspace.getState(), "rs1").active).toBe("keys");
+    const list = await screen.findByRole("list", { name: "Keys" });
+    await userEvent.click(await within(list).findByRole("button", { name: "user, 2 keys" }));
+    await userEvent.click(within(list).getByRole("button", { name: "user:1" }));
+    expect(await screen.findByRole("form", { name: "Edit value" })).toBeInTheDocument();
+  });
+
+  it("brings the Keys view back after it is closed", async () => {
+    render(<Workspace session={session} profile={profile} />);
+    await screen.findByRole("list", { name: "Keys" });
+
+    act(() => {
+      useWorkspace.getState().close("rs1", "keys");
+    });
+    expect(screen.queryByRole("list", { name: "Keys" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Browse keys" }));
+
+    expect(await screen.findByRole("list", { name: "Keys" })).toBeInTheDocument();
+  });
+
+  it("keeps the key list out of the left sidebar", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: "New connection" });
+    expect(screen.queryByRole("list", { name: "Keys" })).toBeNull();
+    expect(screen.queryByRole("region", { name: /^Keys of/ })).toBeNull();
   });
 });

@@ -25,7 +25,9 @@ export function TabStrip({ sessionId, views, active, tabs, color, onClose }: Pro
       ? (tabs[view.key]?.title ?? "")
       : view.kind === "key"
         ? view.name
-        : view.table.name;
+        : view.kind === "keys"
+          ? "Keys"
+          : view.table.name;
 
   return (
     <div className="flex shrink-0 items-stretch border-b border-zinc-800 bg-zinc-900">
@@ -85,7 +87,9 @@ export function TabStrip({ sessionId, views, active, tabs, color, onClose }: Pro
               >
                 {view.kind === "table" && <span className="mr-1 text-zinc-500">ⓘ</span>}
                 {view.kind === "data" && <span className="mr-1 text-zinc-500">▦</span>}
-                {view.kind === "key" && <span className="mr-1 text-zinc-500">⚿</span>}
+                {(view.kind === "key" || view.kind === "keys") && (
+                  <span className="mr-1 text-zinc-500">⚿</span>
+                )}
                 {label(view)}
                 {view.kind === "editor" && tabs[view.key]?.running && (
                   <span aria-label="running" className="ml-1 text-sky-400">

@@ -11,7 +11,18 @@ import { listOf, useKeys } from "./keysStore";
 import { formatTtl } from "./ttl";
 import { ValueEditor } from "./ValueEditor";
 
-type Props = { sessionId: string; id: string; name: string; readOnly?: boolean };
+type Props = {
+  sessionId: string;
+  id: string;
+  name: string;
+  readOnly?: boolean;
+  /** Set when the view is the detail pane of the Keys view, which owns what is selected: a
+   * rename or delete reports here instead of opening or closing tabs. `id` is null after a
+   * delete. */
+  onKeyChanged?: (next: { id: string; name: string } | null) => void;
+  /** Set when the view is the detail pane: opens this key in a tab of its own. */
+  onOpenInTab?: () => void;
+};
 
 /** A confirmed edit and what follows it. */
 type Pending = { edit: KeyEdit; removes: boolean; done: () => void };
@@ -32,7 +43,14 @@ function initialInputs(content: KeyContentIpc): Inputs {
 }
 
 /** One key: its type, TTL, size and content in the result grid, and its editors (D-032). */
-export function KeyView({ sessionId, id, name, readOnly = false }: Props) {
+export function KeyView({
+  sessionId,
+  id,
+  name,
+  readOnly = false,
+  onKeyChanged,
+  onOpenInTab,
+}: Props) {
   const [content, setContent] = useState<KeyContentIpc | null>(null);
   const [inputs, setInputs] = useState<Inputs>({});
   const [pending, setPending] = useState<Pending | null>(null);
@@ -75,14 +93,21 @@ export function KeyView({ sessionId, id, name, readOnly = false }: Props) {
       },
       rename: () => {
         workspace.close(sessionId, `key:${id}`);
-        if (action.kind === "rename") {
-          workspace.openKey(sessionId, keyIdOf(action.newName), action.newName);
+        if (onKeyChanged) {
+          if (action.kind === "rename") {
+            onKeyChanged({ id: keyIdOf(action.newName), name: action.newName });
+          }
+        } else {
+          if (action.kind === "rename") {
+            workspace.openKey(sessionId, keyIdOf(action.newName), action.newName);
+          }
         }
         toast.success("Key renamed");
         rescan(sessionId);
       },
       delete: () => {
         workspace.close(sessionId, `key:${id}`);
+        onKeyChanged?.(null);
         toast.success(`Deleted ${name}`);
         rescan(sessionId);
       },
@@ -92,8 +117,8 @@ export function KeyView({ sessionId, id, name, readOnly = false }: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-3 border-b border-zinc-800 px-3 py-1.5 text-xs">
-        <span className="truncate font-mono text-sm text-zinc-100" title={name}>
+      <div className="flex items-center gap-3 border-b border-zinc-800 px-3 py-2 text-sm">
+        <span className="truncate font-mono text-base text-zinc-100" title={name}>
           {name}
         </span>
         {content && (
@@ -113,12 +138,17 @@ export function KeyView({ sessionId, id, name, readOnly = false }: Props) {
         )}
         <Button
           variant="ghost"
-          className="ml-auto py-0.5 text-xs"
+          className="ml-auto py-0.5 text-sm"
           disabled={loading}
           onClick={refresh}
         >
           Refresh
         </Button>
+        {onOpenInTab && (
+          <Button variant="ghost" className="py-0.5 text-sm" onClick={onOpenInTab}>
+            Open in tab
+          </Button>
+        )}
       </div>
       {!readOnly && content && (
         <KeyActions name={name} onAction={keyAction} onInvalid={toast.error} />
@@ -138,7 +168,7 @@ export function KeyView({ sessionId, id, name, readOnly = false }: Props) {
           {content.keyType === "string" ? " bytes" : " elements"}.
         </p>
       )}
-      <div className="min-h-0 flex-1">
+      <div className={content?.keyType === "string" ? "h-28 shrink-0" : "min-h-0 flex-1"}>
         {loading && !content ? (
           <Skeleton rows={6} label="Loading the key" />
         ) : content && content.columns.length > 0 ? (

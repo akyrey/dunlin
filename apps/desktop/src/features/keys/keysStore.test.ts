@@ -97,4 +97,12 @@ describe("useKeys", () => {
   it("starts every session from the full pattern", () => {
     expect(listOf(useKeys.getState(), "unknown")).toMatchObject({ pattern: "*", keys: [] });
   });
+
+  it("forgets a dropped session", () => {
+    useKeys.setState({ lists: { s1: { ...listOf(useKeys.getState(), "s1"), pattern: "a*" } } });
+
+    useKeys.getState().dropSession("s1");
+
+    expect(useKeys.getState().lists).toEqual({});
+  });
 });

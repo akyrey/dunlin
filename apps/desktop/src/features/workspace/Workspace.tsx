@@ -15,6 +15,8 @@ import { TableDetails } from "../schema/TableDetails";
 import { useSessions } from "../sessions/sessionsStore";
 import { matchShortcut } from "../shortcuts/registry";
 import { KeyView } from "../keys/KeyView";
+import type { KeySessionInfo } from "../keys/KeyBrowser";
+import { KeysView } from "../keys/KeysView";
 import { TabStrip } from "./TabStrip";
 import { type View, useWorkspace, workspaceOf } from "./workspaceStore";
 
@@ -27,6 +29,8 @@ function useInitialTabs(session: SessionInfo) {
     if (workspaceOf(useWorkspace.getState(), sessionId).views.length > 0) return;
     const saved = loadTabs(connectionId);
     const { openTab } = useEditor.getState();
+    // A key-value store opens on its keys, with the console tabs behind them (D-048).
+    if (session.capabilities.keyValue) useWorkspace.getState().openKeys(sessionId);
     if (saved.length === 0) openTab(sessionId);
     for (const tab of saved) openTab(sessionId, tab);
     const first = workspaceOf(useWorkspace.getState(), sessionId).views[0];
@@ -47,6 +51,16 @@ export function Workspace({ session, profile }: Props) {
   useInitialTabs(session);
   const unreachable = useSessions((s) => s.unreachable[sessionId] === true);
   const queryStatsOpen = useQueryStats((s) => s.openFor === sessionId);
+
+  const keySession: KeySessionInfo = {
+    connectionId: session.connectionId,
+    sessionId,
+    label: profile?.name ?? "this connection",
+    driver: session.driver,
+    color: profile?.color ?? null,
+    readOnly: session.readOnly,
+  };
+  const keysOpen = workspace.views.some((v) => v.kind === "keys");
 
   const active = workspace.views.find((v) => v.key === workspace.active) ?? null;
 
@@ -121,6 +135,19 @@ export function Workspace({ session, profile }: Props) {
         color={profile?.color ?? null}
         onClose={requestClose}
       />
+      {session.capabilities.keyValue && !keysOpen && (
+        <div className="flex shrink-0 justify-end border-b border-zinc-800 px-3 py-1">
+          <button
+            type="button"
+            className="text-sm text-sky-400 hover:text-sky-300"
+            onClick={() => {
+              useWorkspace.getState().openKeys(sessionId);
+            }}
+          >
+            Browse keys
+          </button>
+        </div>
+      )}
       <div className="min-h-0 flex-1">
         {active?.kind === "table" && (
           <TableDetails
@@ -150,6 +177,15 @@ export function Workspace({ session, profile }: Props) {
         )}
         {active?.kind === "editor" && (
           <EditorPane key={active.key} tabId={active.key} session={session} profile={profile} />
+        )}
+        {/* The Keys view stays mounted while hidden, so its folders and selection survive tab switches;
+            the scan is kept in the keys store and survives connection switches too. */}
+        {workspace.views.map((view) =>
+          view.kind === "keys" ? (
+            <div key={view.key} className="h-full" hidden={view.key !== workspace.active}>
+              <KeysView session={keySession} />
+            </div>
+          ) : null,
         )}
         {/* Data views stay mounted while hidden, so their page, filter and connection survive
             switching tabs. */}

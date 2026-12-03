@@ -9,7 +9,9 @@ export type View =
   /** A table's rows; `match` limits them to one key (foreign key navigation). */
   | { kind: "data"; key: string; table: TableRef; match: KeyArg[] }
   /** A key of a key-value store (D-032): `id` is its base64 bytes, `name` its display text. */
-  | { kind: "key"; key: string; id: string; name: string };
+  | { kind: "key"; key: string; id: string; name: string }
+  /** The key list of a key-value session with the selected key beside it (D-048). */
+  | { kind: "keys"; key: string };
 
 export type Workspace = { views: View[]; active: string | null };
 
@@ -24,6 +26,8 @@ type WorkspaceState = {
   openData: (sessionId: string, table: TableRef, match?: KeyArg[]) => void;
   /** Opens (or focuses) a key of a key-value store. */
   openKey: (sessionId: string, id: string, name: string) => void;
+  /** Opens (or focuses) the session's Keys view. */
+  openKeys: (sessionId: string) => void;
   activate: (sessionId: string, key: string) => void;
   /** Focuses the next (`1`) or previous (`-1`) view, wrapping around. */
   cycle: (sessionId: string, step: 1 | -1) => void;
@@ -36,6 +40,9 @@ type WorkspaceState = {
 export function tableKey(table: TableRef): string {
   return JSON.stringify([table.namespace.catalog, table.namespace.schema, table.name]);
 }
+
+/** The key of a session's Keys view; there is one per session. */
+export const KEYS_VIEW_KEY = "keys";
 
 const EMPTY: Workspace = { views: [], active: null };
 
@@ -77,6 +84,10 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
 
     openKey: (sessionId, id, name) => {
       add(sessionId, { kind: "key", key: `key:${id}`, id, name });
+    },
+
+    openKeys: (sessionId) => {
+      add(sessionId, { kind: "keys", key: KEYS_VIEW_KEY });
     },
 
     activate: (sessionId, key) => {

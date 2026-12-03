@@ -17,7 +17,12 @@ const BASE_PADDING = 12;
 
 type KeyTreeListProps = {
   keys: KeySummary[];
+  /** A click on a key. */
   onOpen: (summary: KeySummary) => void;
+  /** A double-click on a key: open it in a tab of its own. */
+  onOpenInTab?: (summary: KeySummary) => void;
+  /** The key shown in the detail pane. */
+  selectedId?: string | null;
 };
 
 function toggled(set: ReadonlySet<string>, path: string): ReadonlySet<string> {
@@ -31,14 +36,17 @@ function KeyTreeRow({
   row,
   onToggle,
   onOpen,
+  onOpenInTab,
+  selected,
 }: {
   row: KeyRow;
   onToggle: (path: string) => void;
   onOpen: (summary: KeySummary) => void;
+  onOpenInTab?: (summary: KeySummary) => void;
+  selected: boolean;
 }) {
   const style = { paddingLeft: BASE_PADDING + row.depth * INDENT };
-  const base =
-    "flex w-full items-center gap-1.5 py-0.5 pr-3 text-left text-xs hover:bg-zinc-800/60";
+  const base = "flex w-full items-center gap-2 py-1.5 pr-3 text-left text-sm hover:bg-zinc-800/60";
   if (row.kind === "folder") {
     return (
       <button
@@ -52,11 +60,11 @@ function KeyTreeRow({
           onToggle(row.path);
         }}
       >
-        <span className="w-3 shrink-0 text-[10px] text-zinc-500" aria-hidden="true">
+        <span className="w-3 shrink-0 text-xs text-zinc-500" aria-hidden="true">
           {row.expanded ? "▾" : "▸"}
         </span>
         <span className="truncate font-mono text-zinc-200">{row.label}</span>
-        <span className="ml-auto shrink-0 text-[10px] text-zinc-500">{row.count}</span>
+        <span className="ml-auto shrink-0 text-xs text-zinc-500">{row.count}</span>
       </button>
     );
   }
@@ -64,16 +72,20 @@ function KeyTreeRow({
   return (
     <button
       type="button"
-      className={base}
+      className={`${base} ${selected ? "bg-zinc-800" : ""}`}
       style={style}
       aria-label={key.name}
+      aria-current={selected ? "true" : undefined}
       title={key.name}
       onClick={() => {
         onOpen(row.summary);
       }}
+      onDoubleClick={() => {
+        onOpenInTab?.(row.summary);
+      }}
     >
       <span
-        className={`w-10 shrink-0 font-mono text-[10px] uppercase ${TYPE_STYLE[keyType] ?? "text-zinc-400"}`}
+        className={`w-12 shrink-0 font-mono text-xs uppercase ${TYPE_STYLE[keyType] ?? "text-zinc-400"}`}
       >
         {keyType === "ReJSON-RL" ? "json" : keyType}
       </span>
@@ -83,7 +95,7 @@ function KeyTreeRow({
 }
 
 /** Scanned keys as folders split on `:`, collapsed until opened. */
-export function KeyTreeList({ keys, onOpen }: KeyTreeListProps) {
+export function KeyTreeList({ keys, onOpen, onOpenInTab, selectedId = null }: KeyTreeListProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const tree = useMemo(() => buildKeyTree(keys), [keys]);
   const rows = visibleRows(tree, expanded);
@@ -92,7 +104,13 @@ export function KeyTreeList({ keys, onOpen }: KeyTreeListProps) {
   };
   return rows.map((row) => (
     <li key={row.kind === "folder" ? `f:${row.path}` : `k:${row.summary.key.id}`}>
-      <KeyTreeRow row={row} onToggle={onToggle} onOpen={onOpen} />
+      <KeyTreeRow
+        row={row}
+        onToggle={onToggle}
+        onOpen={onOpen}
+        onOpenInTab={onOpenInTab}
+        selected={row.kind === "key" && row.summary.key.id === selectedId}
+      />
     </li>
   ));
 }
