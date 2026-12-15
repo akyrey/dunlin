@@ -1,5 +1,6 @@
 import type { ConnectionProfile, QueryResult, SessionInfo } from "../ipc";
 import { useSelectionSummary } from "../features/grid/summaryStore";
+import { useCursor } from "../features/editor/cursorStore";
 
 type Props = {
   profile: ConnectionProfile | null;
@@ -9,6 +10,7 @@ type Props = {
 
 export function StatusBar({ profile, session, result }: Props) {
   const selection = useSelectionSummary((s) => s.text);
+  const cursor = useCursor((s) => s.text);
   return (
     <footer className="flex h-7 items-center gap-3 border-t border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-400">
       {profile ? (
@@ -32,6 +34,11 @@ export function StatusBar({ profile, session, result }: Props) {
       {selection && (
         <span role="status" aria-label="Selection" className="truncate text-zinc-300">
           {selection}
+        </span>
+      )}
+      {cursor && (
+        <span role="status" aria-label="Cursor" className="tabular-nums text-zinc-300">
+          {cursor}
         </span>
       )}
       {result && <span>{summary(result)}</span>}

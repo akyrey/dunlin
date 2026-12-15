@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_SETTINGS } from "../settings/defaults";
 import { useSettings } from "../settings/settingsStore";
+import { useCursor } from "./cursorStore";
 import { type EditorHandle, SqlEditor } from "./SqlEditor";
 
 const mod = /Mac/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
@@ -117,5 +118,20 @@ describe("SqlEditor keys", () => {
     // The last statement runs and the cursor stays.
     key(content, { key: "Enter", code: "Enter", altKey: true, ...mod });
     expect(handleRef.current?.selection().head).toBe(11);
+  });
+
+  it("reports the cursor while focused and clears it on blur", async () => {
+    const { content, handleRef } = renderEditor({ text: "SELECT 1;\nSELECT 22;" });
+    expect(useCursor.getState().text).toBeNull();
+
+    handleRef.current?.focusAt(14);
+    await waitFor(() => {
+      expect(useCursor.getState().text).toBe("Ln 2, Col 5");
+    });
+
+    content.blur();
+    await waitFor(() => {
+      expect(useCursor.getState().text).toBeNull();
+    });
   });
 });

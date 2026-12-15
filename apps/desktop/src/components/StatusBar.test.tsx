@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 
 import { sessionFor, sqliteProfile } from "../test/fixtures";
 import { useSelectionSummary } from "../features/grid/summaryStore";
+import { useCursor } from "../features/editor/cursorStore";
 import { StatusBar } from "./StatusBar";
 
 describe("StatusBar", () => {
@@ -49,5 +50,13 @@ describe("StatusBar", () => {
     expect(useSelectionSummary.getState().text).toBe("2 values · Sum 3");
     useSelectionSummary.getState().clear("grid");
     expect(useSelectionSummary.getState().text).toBeNull();
+  });
+
+  it("shows the focused editor's cursor", () => {
+    useCursor.getState().show("editor", "Ln 2, Col 5 (3 chars, 1 line)");
+    render(<StatusBar profile={null} session={null} result={null} />);
+
+    expect(screen.getByRole("status", { name: "Cursor" })).toHaveTextContent("Ln 2, Col 5");
+    useCursor.getState().clear("editor");
   });
 });

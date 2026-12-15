@@ -9,7 +9,7 @@ import {
 } from "@codemirror/state";
 import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { EditorView, basicSetup } from "codemirror";
-import { type RefObject, useEffect, useImperativeHandle, useRef } from "react";
+import { type RefObject, useEffect, useId, useImperativeHandle, useRef } from "react";
 
 import type { DriverKind } from "../../ipc";
 import { type Span, statementAt } from "../../lib/text";
@@ -22,6 +22,7 @@ import { useEditorAppearance } from "@roost/editor";
 import { useSettings } from "../settings/settingsStore";
 import { loadVim, onVimSave } from "./vimMode";
 import { nextStatementStart, runGutter } from "./runGutter";
+import { describeCursor, useCursor } from "./cursorStore";
 
 export type EditorHandle = {
   selection: () => Selection;
@@ -136,6 +137,7 @@ export function SqlEditor(props: Props) {
   const languageSlot = useRef(new Compartment());
   const themeSlot = useRef(new Compartment());
   const keysSlot = useRef(new Compartment());
+  const cursorOwner = useId();
   const keymapSetting = useSettings((state) => state.settings.editorKeymap);
   const appearance = useEditorAppearance();
   const initialAppearance = useRef(appearance);
@@ -248,6 +250,14 @@ export function SqlEditor(props: Props) {
           }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) callbacks.current.onChange(update.state.doc.toString());
+            // The status bar shows the cursor only while this editor has focus (task 11.14).
+            if (update.view.hasFocus) {
+              if (update.selectionSet || update.docChanged || update.focusChanged) {
+                useCursor.getState().show(cursorOwner, describeCursor(update.state));
+              }
+            } else if (update.focusChanged) {
+              useCursor.getState().clear(cursorOwner);
+            }
           }),
         ],
       }),
@@ -259,6 +269,7 @@ export function SqlEditor(props: Props) {
     return () => {
       created.destroy();
       view.current = null;
+      useCursor.getState().clear(cursorOwner);
     };
     // The editor owns its document after mount; remount (via `key`) to replace it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
