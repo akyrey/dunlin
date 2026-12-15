@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { sqliteProfile } from "../../test/fixtures";
@@ -102,6 +102,35 @@ describe("ConnectionList context menu", () => {
     expect(onDisconnect).toHaveBeenCalledWith(profile);
   });
 
+  it("copies a connection as a URL even when it is not open", async () => {
+    const profile = { ...sqliteProfile(), filePath: "/tmp/a b.db" };
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(
+      <ConnectionList
+        profiles={[profile]}
+        openIds={new Set()}
+        activeId={null}
+        onOpen={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onRefresh={vi.fn()}
+        onDisconnect={vi.fn()}
+      />,
+    );
+
+    await userEvent.pointer({
+      keys: "[MouseRight]",
+      target: screen.getByRole("button", { name: /^Local/ }),
+    });
+    expect(screen.queryByRole("menuitem", { name: "Refresh schema" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copy as URL" }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith("sqlite:///tmp/a%20b.db");
+    });
+  });
+
   it("closes the menu on Escape", async () => {
     const profile = sqliteProfile();
     render(
@@ -126,7 +155,7 @@ describe("ConnectionList context menu", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("shows no menu on a connection that is not open", async () => {
+  it("offers only Copy as URL on a connection that is not open", async () => {
     const { profile } = renderList(new Set());
 
     await userEvent.pointer({
@@ -134,6 +163,8 @@ describe("ConnectionList context menu", () => {
       target: screen.getByRole("button", { name: profile.name }),
     });
 
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Copy as URL",
+    ]);
   });
 });

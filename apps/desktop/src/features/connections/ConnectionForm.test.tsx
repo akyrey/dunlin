@@ -375,3 +375,44 @@ describe("ConnectionForm SSH tunnel", () => {
     expect(await screen.findByText("SSH authentication failed: rejected")).toBeInTheDocument();
   });
 });
+
+describe("ConnectionForm from a URL", () => {
+  it("fills a new connection from a URL, the password only into the password field", async () => {
+    const onSave = renderForm(emptyDraft(sqliteDriver));
+    await userEvent.type(screen.getByLabelText("Name"), "Shop");
+
+    await userEvent.type(
+      screen.getByLabelText("Fill from URL"),
+      "postgres://ann:s3cret@db.example.com:6543/shop?sslmode=require{Enter}",
+    );
+
+    expect(screen.getByLabelText("Fill from URL")).toHaveValue("");
+    expect(screen.getByLabelText("Host")).toHaveValue("db.example.com");
+    expect(screen.getByLabelText("Password")).toHaveValue("s3cret");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    const [draft, secrets] = onSave.mock.calls[0] as [ConnectionDraft, unknown];
+    expect(draft).toMatchObject({
+      driver: "postgres",
+      name: "Shop",
+      host: "db.example.com",
+      port: 6543,
+      user: "ann",
+      database: "shop",
+      tls: { mode: "require" },
+    });
+    expect(JSON.stringify(draft)).not.toContain("s3cret");
+    expect(secrets).toEqual({ dbPassword: "s3cret" });
+  });
+
+  it("says why a URL cannot be read and changes nothing", async () => {
+    renderForm(emptyDraft(postgresDriver));
+    await userEvent.type(screen.getByLabelText("Host"), "{Control>}a{/Control}keep.example.com");
+
+    await userEvent.type(screen.getByLabelText("Fill from URL"), "oracle://h/db");
+    await userEvent.click(screen.getByRole("button", { name: "Fill" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("oracle");
+    expect(screen.getByLabelText("Host")).toHaveValue("keep.example.com");
+    expect(screen.getByLabelText("Fill from URL")).toHaveValue("oracle://h/db");
+  });
+});

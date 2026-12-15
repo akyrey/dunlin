@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type MouseEvent, useCallback, useState } from "react";
 
-import { ContextMenu, type ContextMenuItem } from "@roost/ui";
+import { ContextMenu, type ContextMenuItem, copyWithToast } from "@roost/ui";
+import { connectionUrl } from "./connectionUrl";
 
 import type { ConnectionProfile } from "../../ipc";
 import { ConnectionMark } from "./ConnectionMark";
@@ -36,9 +37,8 @@ function Row(props: RowProps) {
   const { profile, openIds, rememberedIds = new Set(), activeId } = props;
   const { onOpen, onEdit, onDelete, onDuplicate, onMove, onMenu } = props;
   const isOpen = openIds.has(profile.id);
-  const hasMenu = isOpen && (props.onRefresh !== undefined || props.onDisconnect !== undefined);
+  // Every connection has a menu: "Copy as URL" needs no session.
   const onContextMenu = (event: MouseEvent<HTMLLIElement>) => {
-    if (!hasMenu) return;
     event.preventDefault();
     onMenu({ profile, x: event.clientX, y: event.clientY });
   };
@@ -204,7 +204,7 @@ export function ConnectionList(props: Props) {
           label={`Actions for ${menu.profile.name}`}
           x={menu.x}
           y={menu.y}
-          items={connectionMenuItems(menu.profile, props)}
+          items={connectionMenuItems(menu.profile, props, props.openIds.has(menu.profile.id))}
           onClose={closeMenu}
         />
       )}
@@ -212,8 +212,14 @@ export function ConnectionList(props: Props) {
   );
 }
 
-function connectionMenuItems(profile: ConnectionProfile, props: Props): ContextMenuItem[] {
-  const { onRefresh, onDisconnect } = props;
+function connectionMenuItems(
+  profile: ConnectionProfile,
+  props: Props,
+  isOpen: boolean,
+): ContextMenuItem[] {
+  // Refresh and Close need an open session.
+  const onRefresh = isOpen ? props.onRefresh : undefined;
+  const onDisconnect = isOpen ? props.onDisconnect : undefined;
   return [
     ...(onRefresh
       ? [
@@ -225,6 +231,13 @@ function connectionMenuItems(profile: ConnectionProfile, props: Props): ContextM
           },
         ]
       : []),
+    {
+      // Never the password or the SSH settings (task 11.18).
+      label: "Copy as URL",
+      onSelect: () => {
+        void copyWithToast(connectionUrl(profile), "the connection URL");
+      },
+    },
     ...(onDisconnect
       ? [
           {

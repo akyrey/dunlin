@@ -30,6 +30,8 @@ import { NetworkFields } from "./fields/NetworkFields";
 import { PasswordField } from "./fields/PasswordField";
 import { SshFields } from "./fields/SshFields";
 import { TlsFields } from "./fields/TlsFields";
+import { UrlField } from "./fields/UrlField";
+import { type ParsedConnectionUrl, draftFromUrl } from "./connectionUrl";
 
 type TestState =
   | { status: "idle" }
@@ -88,6 +90,22 @@ export function ConnectionForm(props: Props) {
     });
     setTlsTouched(false);
     setTest({ status: "idle" });
+  };
+
+  const fillFromUrl = (url: ParsedConnectionUrl): string | null => {
+    const fill = draftFromUrl(draft, url, drivers);
+    if (!fill.ok) return fill.error;
+    setDraft(fill.draft);
+    if (fill.tlsSet) setTlsTouched(true);
+    // Only into the password field: it reaches the keychain on save, never the profile.
+    if (fill.password !== null) {
+      setSecrets((current) => ({
+        ...current,
+        dbPassword: { kind: "set", value: fill.password ?? "" },
+      }));
+    }
+    setTest({ status: "idle" });
+    return null;
   };
 
   const runTest = async () => {
@@ -168,6 +186,7 @@ export function ConnectionForm(props: Props) {
             </select>
           </Field>
         )}
+        <UrlField onFill={fillFromUrl} />
         <Field label="Name">
           <input
             className="input"
