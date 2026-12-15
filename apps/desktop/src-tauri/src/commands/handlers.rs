@@ -19,9 +19,12 @@ use crate::ipc::{
     StatementRange, TabArgs, TableSnippets,
 };
 use crate::ipc::{ExportDone, ExportProgress, ExportResultArgs, ExportTableArgs, ExportTextArgs};
+use crate::ipc::{
+    FilterPresetIdArgs, FilterPresetListArgs, FilterPresetSaveArgs, SavedQueryIdArgs,
+    SavedQuerySaveArgs, SettingsSetArgs,
+};
 use crate::ipc::{PlanReport, QueryExplainAnalyzeArgs};
 use crate::ipc::{QueryExplainArgs, TransactionFinishArgs, TransactionModeArgs};
-use crate::ipc::{SavedQueryIdArgs, SavedQuerySaveArgs, SettingsSetArgs};
 use crate::ipc::{SchemaEditArgs, SchemaEditPreview, SchemaEditResult};
 use crate::logging::logged;
 use crate::session::TransactionState;
@@ -596,6 +599,42 @@ pub async fn ssh_known_host_remove(
     logged(
         "ssh_known_host_remove",
         commands::ssh_known_host_remove(&state, args),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn filter_preset_list(
+    state: State<'_, AppState>,
+    args: FilterPresetListArgs,
+) -> Result<Vec<dbc_store::FilterPreset>, AppError> {
+    logged(
+        "filter_preset_list",
+        commands::filter_preset_list(&state, args),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn filter_preset_save(
+    state: State<'_, AppState>,
+    args: FilterPresetSaveArgs,
+) -> Result<dbc_store::FilterPreset, AppError> {
+    logged(
+        "filter_preset_save",
+        commands::filter_preset_save(&state, args),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn filter_preset_delete(
+    state: State<'_, AppState>,
+    args: FilterPresetIdArgs,
+) -> Result<(), AppError> {
+    logged(
+        "filter_preset_delete",
+        commands::filter_preset_delete(&state, args),
     )
     .await
 }

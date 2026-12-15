@@ -2,6 +2,7 @@
 
 mod connection_order;
 mod connections;
+mod filter_presets;
 mod history;
 mod known_hosts;
 mod migrations;
@@ -12,6 +13,7 @@ mod settings;
 
 use std::path::Path;
 
+pub use filter_presets::{FilterPreset, FilterPresetDraft};
 pub use history::{
     DEFAULT_HISTORY_CAP, HistoryEntry, HistoryOutcome, HistoryQuery, MAX_HISTORY_PAGE,
     NewHistoryEntry,

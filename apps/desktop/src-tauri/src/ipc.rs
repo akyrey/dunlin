@@ -9,7 +9,9 @@ use dbc_core::result::ColumnMeta;
 use dbc_core::schema::{Index, NamespaceRef, TableRef};
 use dbc_core::schema_edit::SchemaEdit;
 use dbc_core::sql::StatementClass;
-use dbc_store::{ConnectionDraft, ConnectionProfile, SavedQueryDraft, SecretKind, Settings};
+use dbc_store::{
+    ConnectionDraft, ConnectionProfile, FilterPresetDraft, SavedQueryDraft, SecretKind, Settings,
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -340,6 +342,25 @@ pub struct SavedQuerySaveArgs {
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SavedQueryIdArgs {
+    pub id: String,
+}
+
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FilterPresetListArgs {
+    pub connection_id: String,
+    pub table_key: String,
+}
+
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FilterPresetSaveArgs {
+    pub preset: FilterPresetDraft,
+}
+
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FilterPresetIdArgs {
     pub id: String,
 }
 

@@ -127,6 +127,7 @@ Database values are converted to `dbc_core::Value` in the driver and serialised 
 | `connections` | profile fields except secrets, as columns plus a JSON blob for driver-specific options |
 | `query_history` | connection id, statement, started at, duration, outcome summary, error |
 | `saved_queries` | connection id (nullable), name, text, updated at |
+| `filter_presets` | connection id, table key, name (unique per table), the app's JSON state (filter, conditions, sort), updated at |
 | `known_hosts` | SSH host keys the user accepted in the app |
 | `settings` | key/value |
 

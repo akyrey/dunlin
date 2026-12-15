@@ -165,7 +165,8 @@ fn an_older_store_lists_its_connections_by_name_after_the_upgrade() {
     }
     let raw = rusqlite::Connection::open(&path).unwrap();
     raw.execute_batch(
-        "ALTER TABLE connections DROP COLUMN folder;
+        "DROP TABLE filter_presets;
+         ALTER TABLE connections DROP COLUMN folder;
          ALTER TABLE connections DROP COLUMN position;
          PRAGMA user_version = 7;",
     )

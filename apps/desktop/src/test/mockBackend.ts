@@ -20,6 +20,8 @@ import type {
   OperationArg,
   SavedQuery,
   SavedQueryDraft,
+  FilterPreset,
+  FilterPresetDraft,
   Settings,
   SortKey,
   TablePage,
@@ -583,6 +585,7 @@ export function createMockBackend() {
   const sleeping = new Map<string, () => void>();
   const knownHosts: KnownHost[] = [];
   const savedQueries: SavedQuery[] = [];
+  const presets: FilterPreset[] = [];
   /** Paths exports were written to. */
   const exports: string[] = [];
   /** Tables as schema edits left them, by name. */
@@ -1036,6 +1039,36 @@ export function createMockBackend() {
       const index = savedQueries.findIndex((q) => q.id === a.id);
       if (index < 0) return reject("not_found", "The saved query was not found");
       savedQueries.splice(index, 1);
+      return null;
+    },
+    filter_preset_list: (a) =>
+      presets
+        .filter((p) => p.connectionId === a.connectionId && p.tableKey === a.tableKey)
+        .sort((x, y) => x.name.localeCompare(y.name)),
+    filter_preset_save: (a) => {
+      const draft = a.preset as FilterPresetDraft;
+      const name = draft.name.trim();
+      if (!name) return reject("invalid_argument", "The preset needs a name");
+      const index = presets.findIndex(
+        (p) =>
+          p.connectionId === draft.connectionId && p.tableKey === draft.tableKey && p.name === name,
+      );
+      const saved: FilterPreset = {
+        id: index >= 0 ? (presets[index]?.id ?? "") : `p${presets.length + 1}`,
+        connectionId: draft.connectionId,
+        tableKey: draft.tableKey,
+        name,
+        state: draft.state,
+        updatedAt: Date.now(),
+      };
+      if (index >= 0) presets.splice(index, 1, saved);
+      else presets.push(saved);
+      return saved;
+    },
+    filter_preset_delete: (a) => {
+      const index = presets.findIndex((p) => p.id === a.id);
+      if (index < 0) return reject("not_found", "The filter preset was not found");
+      presets.splice(index, 1);
       return null;
     },
     export_text: (a) => {

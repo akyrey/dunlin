@@ -33,6 +33,7 @@ import { currentSettings } from "../settings/settingsStore";
 import { addCondition } from "./conditions";
 import { ConditionChips, type FocusedCell, ValueFilterMenu } from "./ValueFilter";
 import { Pagination } from "./Pagination";
+import { FilterPresets } from "./FilterPresets";
 import { lazyPanel } from "../../lib/lazyPanel";
 
 const ImportDialog = lazyPanel(async () => (await import("../import/ImportDialog")).ImportDialog);
@@ -315,6 +316,17 @@ export function TableData({
           cell={focusedCell}
           onAdd={(condition) => {
             change({ conditions: addCondition(query.conditions, condition) }, "filter");
+          }}
+        />
+        <FilterPresets
+          connectionId={connectionId}
+          tableKey={tableKey(table)}
+          current={{ filter: query.filter, conditions: query.conditions, sort: query.sort }}
+          onApply={(preset) => {
+            editing.guarded("filter", () => {
+              setDraft(preset.filter);
+              changeNow(preset);
+            });
           }}
         />
         <ConditionChips

@@ -165,6 +165,39 @@ describe("TableData", () => {
     });
   });
 
+  it("saves the filter as a preset and applies it again", async () => {
+    show("people");
+    await screen.findByText(/Rows 1–3/);
+    fireEvent.pointerDown(await screen.findByText("Grace"), { button: 0 });
+    await userEvent.click(screen.getByRole("button", { name: /Filter by value/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "name ≠ 'Grace'" }));
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Rows 1–2");
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: /Presets/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Save current filter…" }));
+    await userEvent.type(screen.getByLabelText("Name"), "Not Grace{Enter}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Remove name ≠ 'Grace'" }));
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Rows 1–3");
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: /Presets/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Not Grace" }));
+
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Rows 1–2");
+    });
+    expect(screen.getByRole("button", { name: "Remove name ≠ 'Grace'" })).toBeInTheDocument();
+    const saved = calls.find((c) => c.cmd === "filter_preset_save")?.args.preset as
+      { tableKey: string } | undefined;
+    expect(saved?.tableKey).toContain("people");
+  });
+
   it("jumps to a page by number, reading it by offset and seeking again from there", async () => {
     show("events");
     await screen.findByText(/Rows 1–200 of ~450 rows/);

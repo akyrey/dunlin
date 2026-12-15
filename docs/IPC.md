@@ -4,7 +4,7 @@ The frontend talks to the backend only through Tauri commands. This document is 
 
 ## Conventions
 
-- Command names are `snake_case`, prefixed by area: `connection_*`, `session_*`, `query_*`, `schema_*`, `table_*`, `changes_*`, `history_*`, `saved_query_*`, `export_*`, `ssh_*`, `settings_*`.
+- Command names are `snake_case`, prefixed by area: `connection_*`, `session_*`, `query_*`, `schema_*`, `table_*`, `changes_*`, `history_*`, `saved_query_*`, `filter_preset_*`, `export_*`, `ssh_*`, `settings_*`.
 - Every command takes one argument object and returns `Result<T, AppError>`. On the frontend that is a promise that resolves with `T` or rejects with `AppError`. On the Rust side the object is a single `args` parameter (`invoke("sql_split", { args: { sessionId, text } })`); the wrappers in `src/ipc/` hide the envelope.
 - Argument and return types are Rust structs deriving `serde` and `ts-rs`'s `TS`. TypeScript types are generated into `apps/desktop/src/ipc/generated/` and committed; a test fails if they are stale.
 - `apps/desktop/src/ipc/` holds one thin typed wrapper per command. Components and stores import from there and never call `invoke` directly.
@@ -90,6 +90,9 @@ Errors from `session_open` and `connection_test` carry `detail.stage`: `ssh_conn
 | `saved_query_list` | none | `SavedQuery[]` (every connection's and the global ones) | 8 |
 | `saved_query_save` | `{ query: { id?, connectionId?, name, sql } }` | `SavedQuery`; `connectionId` absent means every connection | 8 |
 | `saved_query_delete` | `{ id }` | none | 8 |
+| `filter_preset_list` | `{ connectionId, tableKey }` | `FilterPreset[]` by name | 11 |
+| `filter_preset_save` | `{ preset: { connectionId, tableKey, name, state } }` | `FilterPreset`; a preset with the same name on the table is replaced. `state` must be a JSON object under 64 KiB (`invalid_argument`); `not_found` for an unknown connection | 11 |
+| `filter_preset_delete` | `{ id }` | none; `not_found` if absent | 11 |
 | `export_result` | `{ sessionId, columns, rows, format, path }` | `ExportDone` (rowsWritten, path); refuses rows cut short for display | 8 |
 | `export_table` | `{ sessionId, viewId, table, filter?, key?, sort, format, path }` plus an `onProgress` channel of `ExportProgress` | `ExportDone`; streams on the view connection `viewId`, cancel with `query_cancel` | 8 |
 | `import_preview` | `{ path, options: CsvOptions }` | `CsvPreview { headers, rows }`: the header (or `Column 1`, `Column 2`, ...) and the first 20 records; fields that read as `NULL` are `null`. `import` when the file cannot be opened, `invalid_argument` with `detail.line` for malformed CSV | after v1 |

@@ -1,5 +1,7 @@
 /** One thin typed wrapper per backend command (docs/IPC.md). */
 import type {
+  FilterPreset,
+  FilterPresetDraft,
   Settings,
   SavedQuery,
   SavedQueryDraft,
@@ -284,6 +286,15 @@ export const savedQuerySave = (query: SavedQueryDraft): Promise<SavedQuery> =>
   call("saved_query_save", { query });
 
 export const savedQueryDelete = (id: string): Promise<void> => call("saved_query_delete", { id });
+
+export const filterPresetList = (connectionId: string, tableKey: string): Promise<FilterPreset[]> =>
+  call("filter_preset_list", { connectionId, tableKey });
+
+export const filterPresetSave = (preset: FilterPresetDraft): Promise<FilterPreset> =>
+  call("filter_preset_save", { preset });
+
+export const filterPresetDelete = (id: string): Promise<void> =>
+  call("filter_preset_delete", { id });
 
 export const settingsGet = (): Promise<Settings> => call("settings_get");
 

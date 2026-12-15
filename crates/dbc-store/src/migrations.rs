@@ -75,6 +75,16 @@ const MIGRATIONS: &[&str] = &[
           OR (other.name COLLATE NOCASE = connections.name COLLATE NOCASE
               AND other.id < connections.id)
      );",
+    // 9: named filter presets per table (task 11.9); `state` is the app's JSON, opaque here.
+    "CREATE TABLE filter_presets (
+        id            TEXT PRIMARY KEY NOT NULL,
+        connection_id TEXT NOT NULL REFERENCES connections (id) ON DELETE CASCADE,
+        table_key     TEXT NOT NULL,
+        name          TEXT NOT NULL,
+        state         TEXT NOT NULL,
+        updated_at    INTEGER NOT NULL,
+        UNIQUE (connection_id, table_key, name)
+     );",
 ];
 
 pub(crate) fn latest_version() -> u32 {

@@ -5,6 +5,7 @@ mod changes;
 pub(crate) mod connections;
 mod explain;
 mod export;
+mod filter_presets;
 pub(crate) mod handlers;
 mod history;
 mod import;
@@ -26,6 +27,7 @@ pub use connections::{
 };
 pub use explain::{query_explain, query_explain_analyze};
 pub use export::{export_result, export_table, export_text};
+pub use filter_presets::{filter_preset_delete, filter_preset_list, filter_preset_save};
 pub use history::{history_clear, history_list};
 pub use import::{import_csv, import_preview};
 pub use kv::{kv_edit, kv_read, kv_scan};
