@@ -28,10 +28,11 @@ import { type EditingProfile, useTableEditing } from "../edit/useTableEditing";
 import { tableKey } from "../workspace/workspaceStore";
 import { loadFilters, rememberFilter } from "./filterHistory";
 import { LazyFilterEditor } from "./lazyFilter";
-import { pageSizes, describeMatch, followTarget, gridColumns, nextSort, rowKeyOf } from "./model";
+import { describeMatch, followTarget, gridColumns, nextSort, rowKeyOf } from "./model";
 import { currentSettings } from "../settings/settingsStore";
 import { addCondition } from "./conditions";
 import { ConditionChips, type FocusedCell, ValueFilterMenu } from "./ValueFilter";
+import { Pagination } from "./Pagination";
 import { lazyPanel } from "../../lib/lazyPanel";
 
 const ImportDialog = lazyPanel(async () => (await import("../import/ImportDialog")).ImportDialog);
@@ -68,12 +69,6 @@ type Query = {
 };
 
 const START: Query["trail"] = [null];
-
-const formatCount = (count: RowCount | null): string => {
-  if (!count || count.kind === "unknown") return "";
-  const rows = Number(count.rows).toLocaleString("en-US");
-  return count.kind === "exact" ? `${rows} rows` : `~${rows} rows`;
-};
 
 /** A table's rows a page at a time, sorted and filtered on the server (task 6.7). */
 export function TableData({
@@ -243,8 +238,6 @@ export function TableData({
   const columns = useMemo(() => gridColumns(page?.columns ?? [], info), [page, info]);
   const names = columns.map((c) => c.name);
   const rows = useMemo(() => page?.rows ?? [], [page]);
-  const first = query.offset + 1;
-  const last = query.offset + rows.length;
   const editing = useTableEditing({
     sessionId,
     viewId,
@@ -458,75 +451,43 @@ export function TableData({
             }}
             noFullReason="The table has no primary key or unique not-null key, so the row cannot be fetched again."
             toolbar={
-              <span className="ml-auto flex items-center gap-2">
-                <span role="status" aria-label="Rows shown" className="text-zinc-400">
-                  {rows.length === 0
-                    ? "No rows"
-                    : `Rows ${first.toLocaleString("en-US")}–${last.toLocaleString("en-US")}`}
-                  {count && count.kind !== "unknown" && ` of ${formatCount(count)}`}
-                </span>
-                {count?.kind !== "exact" && (
-                  <Button
-                    variant="ghost"
-                    className="px-1 py-0 text-xs"
-                    disabled={counting}
-                    onClick={() => void countExactly()}
-                  >
-                    {counting ? "Counting…" : "Count exactly"}
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  className="px-1 py-0 text-xs"
-                  aria-label="Previous page"
-                  disabled={query.offset === 0}
-                  onClick={() => {
-                    editing.guarded("change the page", () => {
-                      setLoading(true);
-                      setQuery((q) => ({
-                        ...q,
-                        offset: Math.max(0, q.offset - q.pageSize),
-                        trail: q.trail.length > 1 ? q.trail.slice(0, -1) : START,
-                      }));
-                    });
-                  }}
-                >
-                  ‹
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="px-1 py-0 text-xs"
-                  aria-label="Next page"
-                  disabled={!page.hasMore}
-                  onClick={() => {
-                    editing.guarded("change the page", () => {
-                      setLoading(true);
-                      const cursor = page.cursor;
-                      setQuery((q) => ({
-                        ...q,
-                        offset: q.offset + q.pageSize,
-                        trail: [...q.trail, cursor],
-                      }));
-                    });
-                  }}
-                >
-                  ›
-                </Button>
-                <select
-                  aria-label="Page size"
-                  className="rounded bg-zinc-800 px-1 py-0.5 text-zinc-200"
-                  value={query.pageSize}
-                  onChange={(e) => {
-                    change({ pageSize: Number(e.target.value) }, "change the page size");
-                  }}
-                >
-                  {pageSizes(query.pageSize).map((size) => (
-                    <option key={size} value={size}>
-                      {size} / page
-                    </option>
-                  ))}
-                </select>
-              </span>
+              <Pagination
+                shown={rows.length}
+                offset={query.offset}
+                pageSize={query.pageSize}
+                count={count}
+                counting={counting}
+                hasMore={page.hasMore}
+                onCount={() => void countExactly()}
+                onPrevious={() => {
+                  editing.guarded("change the page", () => {
+                    setLoading(true);
+                    setQuery((q) => ({
+                      ...q,
+                      offset: Math.max(0, q.offset - q.pageSize),
+                      trail: q.trail.length > 1 ? q.trail.slice(0, -1) : START,
+                    }));
+                  });
+                }}
+                onNext={() => {
+                  editing.guarded("change the page", () => {
+                    setLoading(true);
+                    const cursor = page.cursor;
+                    setQuery((q) => ({
+                      ...q,
+                      offset: q.offset + q.pageSize,
+                      trail: [...q.trail, cursor],
+                    }));
+                  });
+                }}
+                onGoTo={(number) => {
+                  // A jump reads its page by OFFSET; Next seeks again from there (D-033).
+                  change({ offset: (number - 1) * query.pageSize }, "change the page");
+                }}
+                onPageSize={(size) => {
+                  change({ pageSize: size }, "change the page size");
+                }}
+              />
             }
           />
         ) : (

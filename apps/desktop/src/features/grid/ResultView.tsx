@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 
 import type { ColumnMeta, SortKey, TableRef, Value } from "../../ipc";
 import { CopyAs } from "../export/CopyAs";
@@ -11,6 +11,8 @@ const ExportDialog = lazyPanel(async () => (await import("../export/ExportDialog
 const CellViewer = lazyPanel(async () => (await import("./CellViewer")).CellViewer);
 import { DataGrid, type GridColumn, type GridEditing } from "./DataGrid";
 import type { CellPos, Range } from "@roost/grid";
+import { describeSummary, summarize } from "./summary";
+import { useSelectionSummary } from "./summaryStore";
 
 export type ViewMode = "grid" | "json";
 
@@ -69,6 +71,18 @@ export function ResultView({
   const [focus, setFocus] = useState<CellPos | null>(null);
   const [selection, setSelection] = useState<Range | null>(null);
   const [exporting, setExporting] = useState(false);
+  const owner = useId();
+  // The status bar shows the selection's count and figures while it lasts (task 11.11).
+  useEffect(() => {
+    const summary = summarize(rows, selection);
+    useSelectionSummary.getState().show(owner, summary ? describeSummary(summary) : null);
+  }, [owner, rows, selection]);
+  useEffect(
+    () => () => {
+      useSelectionSummary.getState().clear(owner);
+    },
+    [owner],
+  );
   /** The viewer was opened to edit (JSON, XML, long text). */
   const [editingLong, setEditingLong] = useState(false);
   const gridEdit: GridEditing | undefined = edit && {

@@ -234,7 +234,7 @@ Today the workspace shows only the active connection's tabs. The only way to rea
 - [x] 11.8 `ColumnCondition` in `TablePageRequest`; SQL built in `dbc-core` with bound values and escaped `LIKE`. Unit tests per op and dialect; conformance case that `%` and `_` in a value match literally. Chips and the "Filter by this value" menu in `TableData`.
 - [ ] 11.9 Layout memory per table in `localStorage` with stale-column cleanup; filter presets (store migration, commands, menu). Tests.
 - [x] 11.10 Copy as `UPDATE` (rows with a key only) and Markdown export/copy. Unit tests with awkward values, as in 8.1.
-- [ ] 11.11 Status bar summary and go to page (with the D-033 cursor rules above). Tests.
+- [x] 11.11 Status bar summary and go to page (with the D-033 cursor rules above). Tests.
 
 ### B. Editor
 
@@ -282,6 +282,7 @@ Choices made while implementing, without waiting for review. Each says why; chan
 - Roost design for 11.3 (not yet written): the grid keeps selection in display positions and hands cells to the app in source column indexes; `onSelectionChange` becomes `{ top, bottom, columns }` with source indexes in display order. That breaks the callback's type, so it is Roost v0.2.0. Whimbrel does not use the callback. Frozen columns: an in-flow group with `position: sticky` inside each row (rows become flex), since the cells themselves are absolutely positioned and cannot be sticky; the column virtualiser then skips the frozen indexes. Pure layout functions (order, hide, freeze, prune) are drafted in this design and keyed by column name.
 - 11.8: a pattern binds as `text` (`$n::text::text` on PostgreSQL), so a `varchar` or `citext` column compares with a text pattern. `LIKE` follows each server's case rules: case-sensitive on PostgreSQL, the collation's on MySQL, ASCII case-insensitive on SQLite; the brief does not promise more. A cut text value (longer than the page's display limit) offers only "starts with" and "contains", since equality and "ends with" would compare the cut text. Conditions also apply to "Export the whole table" and to counts. The conformance check ran on SQLite; Docker was not running, so PostgreSQL and MySQL run it in CI.
 - 11.10: `UPDATE` copies send the selected columns plus the row key's columns (in table order), so the key need not be selected; the format is refused when a key column is missing or nothing besides the key is selected. It is offered on table data and on editable query results (D-027), where the key is known. Markdown writes `NULL` for null cells and is offered in Copy as and in the export dialog (`.md`).
+- 11.11: the status bar shows the summary of the grid whose selection changed last (a small store keyed by the grid), and clears it when that grid goes away, rather than following keyboard focus. The page field counts pages from the estimate as well as from an exact count, so after an estimate the last page may come back short or empty. A jump sends `offset` with no cursor; Next from the page it reaches seeks again.
 - Vim library: `@replit/codemirror-vim` 6.4.0; peer dependencies `@codemirror/{view,state,search,commands,language}` 6.x, which match Dunlin's.
 
 ## Decisions to record

@@ -165,6 +165,35 @@ describe("TableData", () => {
     });
   });
 
+  it("jumps to a page by number, reading it by offset and seeking again from there", async () => {
+    show("events");
+    await screen.findByText(/Rows 1–200 of ~450 rows/);
+    const pageField = screen.getByLabelText("Page number");
+    expect(pageField).toHaveValue("1");
+    expect(screen.getByText("/ 3")).toBeInTheDocument();
+
+    await userEvent.clear(pageField);
+    await userEvent.type(pageField, "2{Enter}");
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Rows 201–400");
+    });
+    const jumped = calls.filter((c) => c.cmd === "table_page").at(-1);
+    expect(jumped?.args.offset).toBe(200);
+    expect(jumped?.args.after ?? null).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Rows 401–450");
+    });
+    expect(calls.filter((c) => c.cmd === "table_page").at(-1)?.args.after).toEqual([
+      { t: "int", v: "400" },
+    ]);
+
+    await userEvent.clear(pageField);
+    await userEvent.type(pageField, "9{Enter}");
+    expect(status()).toHaveTextContent("Rows 401–450");
+  });
+
   it("imports a CSV file with its columns mapped by header name, then reloads", async () => {
     show("people");
     await screen.findByText(/Rows 1–/);

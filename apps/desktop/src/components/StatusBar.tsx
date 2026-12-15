@@ -1,4 +1,5 @@
 import type { ConnectionProfile, QueryResult, SessionInfo } from "../ipc";
+import { useSelectionSummary } from "../features/grid/summaryStore";
 
 type Props = {
   profile: ConnectionProfile | null;
@@ -7,6 +8,7 @@ type Props = {
 };
 
 export function StatusBar({ profile, session, result }: Props) {
+  const selection = useSelectionSummary((s) => s.text);
   return (
     <footer className="flex h-7 items-center gap-3 border-t border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-400">
       {profile ? (
@@ -27,6 +29,11 @@ export function StatusBar({ profile, session, result }: Props) {
         <span>No connection open</span>
       )}
       <span className="flex-1" />
+      {selection && (
+        <span role="status" aria-label="Selection" className="truncate text-zinc-300">
+          {selection}
+        </span>
+      )}
       {result && <span>{summary(result)}</span>}
     </footer>
   );

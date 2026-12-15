@@ -4,6 +4,7 @@ import type {
   ColumnMeta,
   ForeignKey,
   KeyArg,
+  RowCount,
   SortKey,
   TableInfo,
   TableRef,
@@ -17,6 +18,12 @@ const PAGE_SIZES = [100, 200, 500, 1000];
 /** The page sizes offered: the presets plus the current one (from Settings, any of 10..=10000). */
 export function pageSizes(current: number): number[] {
   return [...new Set([...PAGE_SIZES, current])].sort((a, b) => a - b);
+}
+
+/** How many pages `count` rows fill, or `null` while the count is unknown (task 11.11). */
+export function pageCount(count: RowCount | null, pageSize: number): number | null {
+  if (!count || count.kind === "unknown") return null;
+  return Math.max(1, Math.ceil(Number(count.rows) / pageSize));
 }
 
 const qualified = (table: TableRef) =>

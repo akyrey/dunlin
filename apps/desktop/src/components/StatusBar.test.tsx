@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 
 import { sessionFor, sqliteProfile } from "../test/fixtures";
+import { useSelectionSummary } from "../features/grid/summaryStore";
 import { StatusBar } from "./StatusBar";
 
 describe("StatusBar", () => {
@@ -37,5 +38,16 @@ describe("StatusBar", () => {
     render(<StatusBar profile={sqliteProfile()} session={null} result={result} />);
 
     expect(screen.getByText("3 affected · 1 ms")).toBeInTheDocument();
+  });
+
+  it("shows the summary of the selected cells", () => {
+    useSelectionSummary.getState().show("grid", "2 values · Sum 3");
+    render(<StatusBar profile={null} session={null} result={null} />);
+
+    expect(screen.getByRole("status", { name: "Selection" })).toHaveTextContent("2 values · Sum 3");
+    useSelectionSummary.getState().clear("other");
+    expect(useSelectionSummary.getState().text).toBe("2 values · Sum 3");
+    useSelectionSummary.getState().clear("grid");
+    expect(useSelectionSummary.getState().text).toBeNull();
   });
 });
