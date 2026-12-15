@@ -30,6 +30,16 @@ pub enum PreviewPolicy {
     OncePerSession,
 }
 
+/// How keys behave in the SQL editor (task 11.12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum EditorKeymap {
+    #[default]
+    Standard,
+    Vim,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase", default)]
@@ -38,6 +48,7 @@ pub struct Settings {
     /// A CSS font family list.
     pub editor_font_family: String,
     pub editor_font_size: u8,
+    pub editor_keymap: EditorKeymap,
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub default_row_limit: usize,
     #[cfg_attr(feature = "ts", ts(type = "number"))]
@@ -59,6 +70,7 @@ impl Default for Settings {
             theme: Theme::System,
             editor_font_family: "ui-monospace, SFMono-Regular, Menlo, monospace".to_owned(),
             editor_font_size: 13,
+            editor_keymap: EditorKeymap::Standard,
             default_row_limit: 1000,
             default_page_size: 200,
             history_cap: crate::DEFAULT_HISTORY_CAP,
@@ -143,6 +155,7 @@ mod tests {
         let changed = Settings {
             theme: Theme::Light,
             editor_font_size: 15,
+            editor_keymap: EditorKeymap::Vim,
             null_text: "∅".into(),
             ..Settings::default()
         };
@@ -159,6 +172,7 @@ mod tests {
         assert_eq!(partial.default_page_size, 200);
         assert!(partial.check_for_updates);
         assert!(partial.reconnect_on_start);
+        assert_eq!(partial.editor_keymap, EditorKeymap::Standard);
     }
 
     #[test]

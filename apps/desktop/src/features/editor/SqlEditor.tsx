@@ -17,8 +17,10 @@ import { dialectFor } from "./dialects";
 import { formatSql } from "./formatSql";
 import { redisLanguage } from "./redisLanguage";
 import type { RunMode, Selection } from "./run";
-import { bindingOf } from "../shortcuts/registry";
+import { bindingOf, keysOf } from "../shortcuts/registry";
 import { useEditorAppearance } from "@roost/editor";
+import { useSettings } from "../settings/settingsStore";
+import { loadVim, onVimSave } from "./vimMode";
 
 export type EditorHandle = {
   selection: () => Selection;
@@ -132,6 +134,8 @@ export function SqlEditor(props: Props) {
   const view = useRef<EditorView | null>(null);
   const languageSlot = useRef(new Compartment());
   const themeSlot = useRef(new Compartment());
+  const keysSlot = useRef(new Compartment());
+  const keymapSetting = useSettings((state) => state.settings.editorKeymap);
   const appearance = useEditorAppearance();
   const initialAppearance = useRef(appearance);
   const callbacks = useRef(props);
@@ -164,8 +168,15 @@ export function SqlEditor(props: Props) {
       callbacks.current.onRun(selectionOf(target), mode);
       return true;
     };
+    const cancel = () => {
+      if (!callbacks.current.running) return false;
+      callbacks.current.onCancel();
+      return true;
+    };
+    const [escape = "Escape", ...otherCancelKeys] = keysOf("cancel");
     const runKeys = Prec.highest(
       keymap.of([
+        ...otherCancelKeys.map((key) => ({ key, run: cancel })),
         { key: bindingOf("run-statement"), run: run("statement") },
         { key: bindingOf("run-script"), run: run("script") },
         {
@@ -192,21 +203,15 @@ export function SqlEditor(props: Props) {
       ]),
     );
     // Default precedence, so Escape first closes an open autocomplete list.
-    const cancelKey = keymap.of([
-      {
-        key: bindingOf("cancel"),
-        run: () => {
-          if (!callbacks.current.running) return false;
-          callbacks.current.onCancel();
-          return true;
-        },
-      },
-    ]);
+    // In Vim mode Escape belongs to Vim; ⌘. still cancels.
+    const cancelKey = keymap.of([{ key: escape, run: cancel }]);
     const created = new EditorView({
       parent: host.current,
       state: EditorState.create({
         doc: initialText,
         extensions: [
+          // Vim goes before every other keymap, as its documentation asks.
+          keysSlot.current.of([]),
           basicSetup,
           runKeys,
           cancelKey,
@@ -228,6 +233,9 @@ export function SqlEditor(props: Props) {
       }),
     });
     view.current = created;
+    onVimSave(created, () => {
+      callbacks.current.onSave();
+    });
     return () => {
       created.destroy();
       view.current = null;
@@ -239,6 +247,27 @@ export function SqlEditor(props: Props) {
   useEffect(() => {
     view.current?.dispatch({ effects: themeSlot.current.reconfigure(appearance) });
   }, [appearance]);
+
+  useEffect(() => {
+    const current = view.current;
+    if (!current) return;
+    if (keymapSetting !== "vim") {
+      current.dispatch({ effects: keysSlot.current.reconfigure([]) });
+      return;
+    }
+    let stale = false;
+    loadVim().then(
+      (extension) => {
+        if (!stale) current.dispatch({ effects: keysSlot.current.reconfigure(extension) });
+      },
+      () => {
+        // Without the Vim bundle the editor keeps its standard keys.
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  }, [keymapSetting]);
 
   // A refreshed schema (after DDL or a refresh) reconfigures completion in place.
   useEffect(() => {

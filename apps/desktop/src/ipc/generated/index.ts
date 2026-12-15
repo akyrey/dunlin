@@ -27,6 +27,7 @@ export type * from "./CsvOptions";
 export type * from "./CsvPreview";
 export type * from "./DriverInfo";
 export type * from "./DriverKind";
+export type * from "./EditorKeymap";
 export type * from "./EndpointKind";
 export type * from "./ExportDone";
 export type * from "./ExportFormat";

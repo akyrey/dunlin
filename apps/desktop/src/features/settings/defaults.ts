@@ -5,6 +5,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   editorFontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
   editorFontSize: 13,
+  editorKeymap: "standard",
   defaultRowLimit: 1000,
   defaultPageSize: 200,
   historyCap: 10_000,

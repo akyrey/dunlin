@@ -119,6 +119,19 @@ export function SettingsView({ onClose, onShowTrustedHosts }: Props) {
           />
         </Row>
         <Row label="Editor font size">{number("editorFontSize")}</Row>
+        <Row label="Editor keys" hint="Vim mode keeps the app's shortcuts; ⌘. cancels a query.">
+          <select
+            aria-label="Editor keys"
+            className="input w-40"
+            value={draft.editorKeymap}
+            onChange={(e) => {
+              change({ editorKeymap: e.target.value as Settings["editorKeymap"] });
+            }}
+          >
+            <option value="standard">Standard</option>
+            <option value="vim">Vim</option>
+          </select>
+        </Row>
         <Row label="Default row limit" hint="For new editor tabs.">
           {number("defaultRowLimit")}
         </Row>

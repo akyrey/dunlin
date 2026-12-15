@@ -74,7 +74,13 @@ export const SHORTCUTS: readonly Shortcut[] = [
     description: "Format the selection, or the whole script",
     keys: ["Mod-Shift-f"],
   },
-  { id: "cancel", group: "Editor", description: "Cancel the running statement", keys: ["Escape"] },
+  {
+    id: "cancel",
+    group: "Editor",
+    description: "Cancel the running statement",
+    // ⌘. also works in Vim mode, where Escape belongs to the editor (task 11.12).
+    keys: ["Escape", "Mod-."],
+  },
   { id: "save-query", group: "Editor", description: "Save as a saved query", keys: ["Mod-s"] },
   { id: "toggle-comment", group: "Editor", description: "Toggle comment", keys: ["Mod-/"] },
   { id: "find", group: "Editor", description: "Find and replace", keys: ["Mod-f"] },

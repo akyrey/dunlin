@@ -26,7 +26,7 @@ pub use saved_queries::{SavedQuery, SavedQueryDraft};
 pub use secrets::{
     KEYCHAIN_SERVICE, KeychainSecretStore, MemorySecretStore, SecretKind, SecretStore,
 };
-pub use settings::{PreviewPolicy, Settings, Theme};
+pub use settings::{EditorKeymap, PreviewPolicy, Settings, Theme};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
