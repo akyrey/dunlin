@@ -273,6 +273,15 @@ Choices made while implementing, without waiting for review. Each says why; chan
 
 - 11.1: Roost v0.1.4–v0.1.6 changed only `Modal` (optional `size`, focus on open) and the release workflow, which now takes notes from the tag's CHANGELOG section. Dunlin's CHANGELOG already has one section per version, so releases need no change. The full test suite showed an unhandled jsdom error under load (CodeMirror measuring text in an animation frame after a test ended); the test setup now stubs `Range.getClientRects` and `Range.getBoundingClientRect`.
 
+- Roost and Whimbrel blocked: this session may write only inside the Dunlin checkout (`permissions.blockWritesOutsideWorkingDirectories`), so nothing in `../roost` or `../postman-clone` can change. Tasks 11.3–11.7, the Roost and Whimbrel parts of 11.12, 11.25 and 11.29 wait for a session with those folders added (`/add-dir ../roost ../postman-clone`). In the meantime:
+  - The selection summary (part of 11.4) is a pure function in Dunlin (`features/grid/summary.ts`) fed by the grid's existing `onSelectionChange` range, shown in the status bar. It moves to `@roost/grid` with 11.4.
+  - "Filter by this value" (11.8) works on the focused cell from a Filter menu in the table data toolbar, since the grid has no cell context menu until 11.7.
+  - Vim mode (11.12) goes into Dunlin's own SQL editor (`SqlEditor.tsx`, which is not the Roost editor). The Roost `CodeEditor` (cell viewer, JSON) and Whimbrel follow with the Roost work.
+  - The open tabs list (11.28) is built in Dunlin, adapted from Whimbrel's `OpenTabsList`, ready to move into `@roost/ui` with 11.25.
+  - Layout memory (part of 11.9) waits for the controlled layout in 11.3; filter presets do not.
+- Roost design for 11.3 (not yet written): the grid keeps selection in display positions and hands cells to the app in source column indexes; `onSelectionChange` becomes `{ top, bottom, columns }` with source indexes in display order. That breaks the callback's type, so it is Roost v0.2.0. Whimbrel does not use the callback. Frozen columns: an in-flow group with `position: sticky` inside each row (rows become flex), since the cells themselves are absolutely positioned and cannot be sticky; the column virtualiser then skips the frozen indexes. Pure layout functions (order, hide, freeze, prune) are drafted in this design and keyed by column name.
+- Vim library: `@replit/codemirror-vim` 6.4.0; peer dependencies `@codemirror/{view,state,search,commands,language}` 6.x, which match Dunlin's.
+
 ## Decisions to record
 
 When the work confirms them, add entries for: grid layout controlled by the app and saved per table in `localStorage` (11.3, 11.9); column conditions as bound parameters beside the raw filter (11.8); the query timeout enforced by the session manager through cancel (11.19); unlocking writes by reconnecting, never saved (11.22); Vim mode in the shared editor (11.12); the open tabs list shared through Roost, and the open connections bar (11.25, 11.26).
