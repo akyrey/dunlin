@@ -17,7 +17,7 @@ DECISIONS D-003, D-006, D-008, D-017, D-021, D-022, D-025, D-033, D-039, D-040. 
 | Searchable list of open tabs | Roost `@roost/ui` (from Whimbrel's `OpenTabsList`) | yes, replaces Whimbrel's own |
 | Everything else | Dunlin | no |
 
-Roost work follows D-040: change Roost with `scripts/link-roost.sh ../roost`, tag a release, then point Dunlin at the tag and run `scripts/unlink-roost.sh` before committing. Dunlin is on Roost v0.1.3 and Roost is at v0.1.6, so the first bump takes three releases at once (11.1).
+Roost work follows D-040: change Roost with `scripts/link-roost.sh ../roost`, tag a release, then point Dunlin at the tag and run `scripts/unlink-roost.sh` before committing. Dunlin moved from Roost v0.1.3 to v0.1.6 in 11.1.
 
 ## In scope
 
@@ -218,7 +218,7 @@ Today the workspace shows only the active connection's tabs. The only way to rea
 
 ### Setup
 
-- [ ] 11.1 Bump Dunlin to the current Roost tag (v0.1.6); fix anything the three releases changed. Existing tests pass.
+- [x] 11.1 Bump Dunlin to the current Roost tag (v0.1.6); fix anything the three releases changed. Existing tests pass.
 - [ ] 11.2 Spike: frozen columns with column virtualisation in `@roost/grid`, and `@replit/codemirror-vim` with Roost's CodeMirror versions and app ⌘ shortcuts. Record results in this brief; fix the brief where it's wrong.
 
 ### A. Grid (Roost)
@@ -266,6 +266,12 @@ Today the workspace shows only the active connection's tabs. The only way to rea
 ### End to end
 
 - [ ] 11.30 E2E: filter by a cell value, hide a column, reopen the table and find the layout kept; run a statement from the gutter; time out a slow query; unlock and relock a read-only connection; with two connections open, switch with the bar and with ⌘E, and find each connection's tabs as they were left.
+
+## Notes from implementation
+
+Choices made while implementing, without waiting for review. Each says why; change any of them by editing this list and the code together.
+
+- 11.1: Roost v0.1.4–v0.1.6 changed only `Modal` (optional `size`, focus on open) and the release workflow, which now takes notes from the tag's CHANGELOG section. Dunlin's CHANGELOG already has one section per version, so releases need no change. The full test suite showed an unhandled jsdom error under load (CodeMirror measuring text in an animation frame after a test ended); the test setup now stubs `Range.getClientRects` and `Range.getBoundingClientRect`.
 
 ## Decisions to record
 
