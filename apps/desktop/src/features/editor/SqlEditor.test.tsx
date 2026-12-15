@@ -4,12 +4,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_SETTINGS } from "../settings/defaults";
 import { useSettings } from "../settings/settingsStore";
+import { acceptCompletion, currentCompletions, startCompletion } from "@codemirror/autocomplete";
+import { EditorView } from "@codemirror/view";
 import { useCursor } from "./cursorStore";
+import { useSnippets } from "../snippets/snippetsStore";
 import { type EditorHandle, SqlEditor } from "./SqlEditor";
 
 const mod = /Mac/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
 
 type Options = { running?: boolean; text?: string; ranges?: { start: number; end: number }[] };
+
+const onChangeSpy = vi.fn<(text: string) => void>();
 
 function renderEditor(options: Options | boolean = {}) {
   const {
@@ -31,7 +36,7 @@ function renderEditor(options: Options | boolean = {}) {
       ranges={ranges ? ranges.map((r) => ({ ...r, danger: null })) : null}
       errorRange={null}
       running={running}
-      onChange={vi.fn()}
+      onChange={onChangeSpy}
       onFormatError={vi.fn()}
       handleRef={handleRef}
       {...props}
@@ -44,6 +49,8 @@ const key = (target: Element, init: KeyboardEventInit) => fireEvent.keyDown(targ
 
 afterEach(() => {
   useSettings.setState({ settings: DEFAULT_SETTINGS });
+  useSnippets.setState({ snippets: [] });
+  onChangeSpy.mockReset();
 });
 
 describe("SqlEditor keys", () => {
@@ -133,5 +140,39 @@ describe("SqlEditor keys", () => {
     await waitFor(() => {
       expect(useCursor.getState().text).toBeNull();
     });
+  });
+
+  it("completes a snippet by its prefix and tabs through its fields", async () => {
+    useSnippets.setState({
+      snippets: [
+        {
+          id: "s1",
+          connectionId: null,
+          name: "Select from",
+          prefix: "sel",
+          body: "SELECT ${1:cols} FROM ${2:tbl};",
+          updatedAt: 0,
+        },
+      ],
+    });
+    const { content, handleRef } = renderEditor({ text: "sel" });
+    handleRef.current?.focusAt(3);
+
+    const view = EditorView.findFromDOM(content);
+    if (!view) throw new Error("no editor view");
+    startCompletion(view);
+    await waitFor(() => {
+      expect(currentCompletions(view.state).map((c) => c.label)).toContain("sel");
+    });
+    // Accepting is ignored for a moment after the list opens (CodeMirror's interactionDelay).
+    await waitFor(() => {
+      expect(acceptCompletion(view)).toBe(true);
+    });
+
+    expect(onChangeSpy).toHaveBeenLastCalledWith("SELECT cols FROM tbl;");
+    // The first field is selected; Tab moves to the next.
+    expect(handleRef.current?.selection()).toMatchObject({ from: 7, to: 11 });
+    key(content, { key: "Tab", code: "Tab" });
+    expect(handleRef.current?.selection()).toMatchObject({ from: 17, to: 20 });
   });
 });

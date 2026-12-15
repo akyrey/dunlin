@@ -1,5 +1,7 @@
 /** One thin typed wrapper per backend command (docs/IPC.md). */
 import type {
+  Snippet,
+  SnippetDraft,
   FilterPreset,
   FilterPresetDraft,
   Settings,
@@ -286,6 +288,13 @@ export const savedQuerySave = (query: SavedQueryDraft): Promise<SavedQuery> =>
   call("saved_query_save", { query });
 
 export const savedQueryDelete = (id: string): Promise<void> => call("saved_query_delete", { id });
+
+export const snippetList = (): Promise<Snippet[]> => call("snippet_list");
+
+export const snippetSave = (snippet: SnippetDraft): Promise<Snippet> =>
+  call("snippet_save", { snippet });
+
+export const snippetDelete = (id: string): Promise<void> => call("snippet_delete", { id });
 
 export const filterPresetList = (connectionId: string, tableKey: string): Promise<FilterPreset[]> =>
   call("filter_preset_list", { connectionId, tableKey });

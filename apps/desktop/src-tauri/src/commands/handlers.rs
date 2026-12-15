@@ -21,7 +21,7 @@ use crate::ipc::{
 use crate::ipc::{ExportDone, ExportProgress, ExportResultArgs, ExportTableArgs, ExportTextArgs};
 use crate::ipc::{
     FilterPresetIdArgs, FilterPresetListArgs, FilterPresetSaveArgs, SavedQueryIdArgs,
-    SavedQuerySaveArgs, SettingsSetArgs,
+    SavedQuerySaveArgs, SettingsSetArgs, SnippetIdArgs, SnippetSaveArgs,
 };
 use crate::ipc::{PlanReport, QueryExplainAnalyzeArgs};
 use crate::ipc::{QueryExplainArgs, TransactionFinishArgs, TransactionModeArgs};
@@ -637,4 +637,25 @@ pub async fn filter_preset_delete(
         commands::filter_preset_delete(&state, args),
     )
     .await
+}
+
+#[tauri::command]
+pub async fn snippet_list(state: State<'_, AppState>) -> Result<Vec<dbc_store::Snippet>, AppError> {
+    logged("snippet_list", commands::snippet_list(&state)).await
+}
+
+#[tauri::command]
+pub async fn snippet_save(
+    state: State<'_, AppState>,
+    args: SnippetSaveArgs,
+) -> Result<dbc_store::Snippet, AppError> {
+    logged("snippet_save", commands::snippet_save(&state, args)).await
+}
+
+#[tauri::command]
+pub async fn snippet_delete(
+    state: State<'_, AppState>,
+    args: SnippetIdArgs,
+) -> Result<(), AppError> {
+    logged("snippet_delete", commands::snippet_delete(&state, args)).await
 }

@@ -12,6 +12,8 @@ import { shownResult, useEditor } from "./features/editor/editorStore";
 import { persistTabs } from "./features/editor/persistence";
 import { SavedQueries } from "./features/saved/SavedQueries";
 import { useSavedQueries } from "./features/saved/savedQueriesStore";
+import { Snippets } from "./features/snippets/Snippets";
+import { useSnippets } from "./features/snippets/snippetsStore";
 import { SchemaTree } from "./features/schema/SchemaTree";
 import { useSchema } from "./features/schema/schemaStore";
 import { disconnect } from "./features/sessions/disconnect";
@@ -80,6 +82,7 @@ function AppShell() {
   useEffect(() => {
     void useConnections.getState().load();
     void useSavedQueries.getState().load();
+    void useSnippets.getState().load();
     void useSettings.getState().load();
   }, []);
 
@@ -285,6 +288,9 @@ function AppShell() {
           </PanelBoundary>
           <PanelBoundary name="saved queries list">
             <SavedQueries activeConnectionId={activeConnectionId} />
+          </PanelBoundary>
+          <PanelBoundary name="snippets list">
+            <Snippets activeConnectionId={activeConnectionId} />
           </PanelBoundary>
           {notice && (
             <p

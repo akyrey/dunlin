@@ -230,6 +230,7 @@ export function EditorPane({ tabId, session, profile }: Props) {
             handleRef={editor}
             initialText={tab.text}
             driver={session.driver}
+            connectionId={session.connectionId}
             completion={completion}
             ranges={ranges}
             errorRange={errorRange}

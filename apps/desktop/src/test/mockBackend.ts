@@ -22,6 +22,8 @@ import type {
   SavedQueryDraft,
   FilterPreset,
   FilterPresetDraft,
+  Snippet,
+  SnippetDraft,
   Settings,
   SortKey,
   TablePage,
@@ -586,6 +588,7 @@ export function createMockBackend() {
   const knownHosts: KnownHost[] = [];
   const savedQueries: SavedQuery[] = [];
   const presets: FilterPreset[] = [];
+  const snippets: Snippet[] = [];
   /** Paths exports were written to. */
   const exports: string[] = [];
   /** Tables as schema edits left them, by name. */
@@ -1039,6 +1042,31 @@ export function createMockBackend() {
       const index = savedQueries.findIndex((q) => q.id === a.id);
       if (index < 0) return reject("not_found", "The saved query was not found");
       savedQueries.splice(index, 1);
+      return null;
+    },
+    snippet_list: () => [...snippets],
+    snippet_save: (a) => {
+      const draft = a.snippet as SnippetDraft;
+      if (!draft.name.trim()) return reject("invalid_argument", "The snippet needs a name");
+      if (!/^\S+$/.test(draft.prefix.trim()))
+        return reject("invalid_argument", "The prefix must be one word");
+      const saved: Snippet = {
+        id: draft.id ?? `s${String(snippets.length + 1)}`,
+        connectionId: draft.connectionId ?? null,
+        name: draft.name.trim(),
+        prefix: draft.prefix.trim(),
+        body: draft.body,
+        updatedAt: Date.now(),
+      };
+      const index = snippets.findIndex((s) => s.id === saved.id);
+      if (index >= 0) snippets.splice(index, 1, saved);
+      else snippets.push(saved);
+      return saved;
+    },
+    snippet_delete: (a) => {
+      const index = snippets.findIndex((s) => s.id === a.id);
+      if (index < 0) return reject("not_found", "The snippet was not found");
+      snippets.splice(index, 1);
       return null;
     },
     filter_preset_list: (a) =>

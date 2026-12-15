@@ -85,6 +85,15 @@ const MIGRATIONS: &[&str] = &[
         updated_at    INTEGER NOT NULL,
         UNIQUE (connection_id, table_key, name)
      );",
+    // 10: snippets with a completion prefix, for one connection or for all (task 11.15).
+    "CREATE TABLE snippets (
+        id            TEXT PRIMARY KEY NOT NULL,
+        connection_id TEXT REFERENCES connections (id) ON DELETE CASCADE,
+        name          TEXT NOT NULL,
+        prefix        TEXT NOT NULL,
+        body          TEXT NOT NULL,
+        updated_at    INTEGER NOT NULL
+     );",
 ];
 
 pub(crate) fn latest_version() -> u32 {

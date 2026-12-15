@@ -23,6 +23,8 @@ import { useSettings } from "../settings/settingsStore";
 import { loadVim, onVimSave } from "./vimMode";
 import { nextStatementStart, runGutter } from "./runGutter";
 import { describeCursor, useCursor } from "./cursorStore";
+import { snippetSource, snippetsFor } from "../snippets/model";
+import { useSnippets } from "../snippets/snippetsStore";
 
 export type EditorHandle = {
   selection: () => Selection;
@@ -37,6 +39,8 @@ export type Completion = { schema: SQLNamespace; defaultSchema: string | undefin
 type Props = {
   initialText: string;
   driver: DriverKind;
+  /** Whose snippets completion offers, besides those for every connection. */
+  connectionId?: string | null;
   completion: Completion | undefined;
   /** Statements of the current text, once split; the one at the cursor is highlighted. */
   ranges: Span[] | null;
@@ -221,6 +225,14 @@ export function SqlEditor(props: Props) {
     // Default precedence, so Escape first closes an open autocomplete list.
     // In Vim mode Escape belongs to Vim; ⌘. still cancels.
     const cancelKey = keymap.of([{ key: escape, run: cancel }]);
+    // One source for the editor's life: the autocompleter tells sources apart by identity.
+    const snippetData = [
+      {
+        autocomplete: snippetSource(() =>
+          snippetsFor(useSnippets.getState().snippets, callbacks.current.connectionId ?? null),
+        ),
+      },
+    ];
     const created = new EditorView({
       parent: host.current,
       state: EditorState.create({
@@ -235,6 +247,8 @@ export function SqlEditor(props: Props) {
           languageSlot.current.of(language(callbacks.current.driver, callbacks.current.completion)),
           marksField,
           marksDecorations,
+          // Snippets complete in every language, above schema names (task 11.15).
+          EditorState.languageData.of(() => snippetData),
           runGutter(
             (target) => target.state.field(marksField).ranges,
             (start) => {

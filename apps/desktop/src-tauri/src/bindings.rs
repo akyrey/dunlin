@@ -84,6 +84,7 @@ fn export_all(dir: &Path) {
     ExportDone::export_all(&config).unwrap();
     SavedQuery::export_all(&config).unwrap();
     dbc_store::FilterPreset::export_all(&config).unwrap();
+    dbc_store::Snippet::export_all(&config).unwrap();
     Settings::export_all(&config).unwrap();
     dbc_store::EditorKeymap::export_all(&config).unwrap();
     crate::keeper::SessionHealthEvent::export_all(&config).unwrap();
@@ -113,6 +114,8 @@ fn export_all(dir: &Path) {
     crate::ipc::FilterPresetListArgs::export_all(&config).unwrap();
     crate::ipc::FilterPresetSaveArgs::export_all(&config).unwrap();
     crate::ipc::FilterPresetIdArgs::export_all(&config).unwrap();
+    crate::ipc::SnippetSaveArgs::export_all(&config).unwrap();
+    crate::ipc::SnippetIdArgs::export_all(&config).unwrap();
     SchemaObjectsArgs::export_all(&config).unwrap();
     SchemaTableArgs::export_all(&config).unwrap();
     Namespace::export_all(&config).unwrap();

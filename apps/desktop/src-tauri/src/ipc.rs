@@ -11,6 +11,7 @@ use dbc_core::schema_edit::SchemaEdit;
 use dbc_core::sql::StatementClass;
 use dbc_store::{
     ConnectionDraft, ConnectionProfile, FilterPresetDraft, SavedQueryDraft, SecretKind, Settings,
+    SnippetDraft,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -342,6 +343,18 @@ pub struct SavedQuerySaveArgs {
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SavedQueryIdArgs {
+    pub id: String,
+}
+
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SnippetSaveArgs {
+    pub snippet: SnippetDraft,
+}
+
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SnippetIdArgs {
     pub id: String,
 }
 

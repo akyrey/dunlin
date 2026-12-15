@@ -4,7 +4,7 @@ The frontend talks to the backend only through Tauri commands. This document is 
 
 ## Conventions
 
-- Command names are `snake_case`, prefixed by area: `connection_*`, `session_*`, `query_*`, `schema_*`, `table_*`, `changes_*`, `history_*`, `saved_query_*`, `filter_preset_*`, `export_*`, `ssh_*`, `settings_*`.
+- Command names are `snake_case`, prefixed by area: `connection_*`, `session_*`, `query_*`, `schema_*`, `table_*`, `changes_*`, `history_*`, `saved_query_*`, `snippet_*`, `filter_preset_*`, `export_*`, `ssh_*`, `settings_*`.
 - Every command takes one argument object and returns `Result<T, AppError>`. On the frontend that is a promise that resolves with `T` or rejects with `AppError`. On the Rust side the object is a single `args` parameter (`invoke("sql_split", { args: { sessionId, text } })`); the wrappers in `src/ipc/` hide the envelope.
 - Argument and return types are Rust structs deriving `serde` and `ts-rs`'s `TS`. TypeScript types are generated into `apps/desktop/src/ipc/generated/` and committed; a test fails if they are stale.
 - `apps/desktop/src/ipc/` holds one thin typed wrapper per command. Components and stores import from there and never call `invoke` directly.
@@ -90,6 +90,9 @@ Errors from `session_open` and `connection_test` carry `detail.stage`: `ssh_conn
 | `saved_query_list` | none | `SavedQuery[]` (every connection's and the global ones) | 8 |
 | `saved_query_save` | `{ query: { id?, connectionId?, name, sql } }` | `SavedQuery`; `connectionId` absent means every connection | 8 |
 | `saved_query_delete` | `{ id }` | none | 8 |
+| `snippet_list` | none | `Snippet[]` by prefix (every connection's and the global ones) | 11 |
+| `snippet_save` | `{ snippet: { id?, connectionId?, name, prefix, body } }` | `Snippet`; `invalid_argument` for an empty name or body, a prefix that is not one word of at most 50 characters, or a body over 64 KiB; `not_found` for an unknown id or connection | 11 |
+| `snippet_delete` | `{ id }` | none; `not_found` if absent | 11 |
 | `filter_preset_list` | `{ connectionId, tableKey }` | `FilterPreset[]` by name | 11 |
 | `filter_preset_save` | `{ preset: { connectionId, tableKey, name, state } }` | `FilterPreset`; a preset with the same name on the table is replaced. `state` must be a JSON object under 64 KiB (`invalid_argument`); `not_found` for an unknown connection | 11 |
 | `filter_preset_delete` | `{ id }` | none; `not_found` if absent | 11 |

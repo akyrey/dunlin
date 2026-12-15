@@ -10,6 +10,7 @@ mod profile;
 mod saved_queries;
 mod secrets;
 mod settings;
+mod snippets;
 
 use std::path::Path;
 
@@ -27,6 +28,7 @@ pub use secrets::{
     KEYCHAIN_SERVICE, KeychainSecretStore, MemorySecretStore, SecretKind, SecretStore,
 };
 pub use settings::{EditorKeymap, PreviewPolicy, Settings, Theme};
+pub use snippets::{Snippet, SnippetDraft};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
