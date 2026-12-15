@@ -1,0 +1,296 @@
+# Phase 11: Workbench
+
+## Goal
+
+Make everyday browsing, querying and connecting faster and safer: a grid that can be searched, summarised, filtered from a cell and laid out to taste; editor conveniences including an optional Vim mode; moving between open connections and their tabs without going back to the sidebar; and connection features that guard against runaway queries and the wrong server. Several ideas come from Tabularis (Apache-2.0); this phase takes the ideas, not the code.
+
+## Read first
+
+DECISIONS D-003, D-006, D-008, D-017, D-021, D-022, D-025, D-033, D-039, D-040. [DRIVER_API.md](../DRIVER_API.md#capabilities), [IPC.md](../IPC.md), [SECURITY.md](../SECURITY.md). The Roost repository's `packages/grid` and `packages/editor` (the grid and editor live there, not here).
+
+## Where the work lands
+
+| Area | Repository | Reaches Whimbrel |
+|---|---|---|
+| Grid: summary, find, column visibility, freeze, reorder, transposed view, controlled layout | Roost `@roost/grid` | yes, by tag |
+| Vim mode | Roost `@roost/editor` | yes, by tag |
+| Searchable list of open tabs | Roost `@roost/ui` (from Whimbrel's `OpenTabsList`) | yes, replaces Whimbrel's own |
+| Everything else | Dunlin | no |
+
+Roost work follows D-040: change Roost with `scripts/link-roost.sh ../roost`, tag a release, then point Dunlin at the tag and run `scripts/unlink-roost.sh` before committing. Dunlin is on Roost v0.1.3 and Roost is at v0.1.6, so the first bump takes three releases at once (11.1).
+
+## In scope
+
+**A. Grid** (both the table data tab and query results unless noted)
+
+1. Selection summary: count, and for numeric cells sum, average, minimum and maximum, in the status bar.
+2. Find in the loaded rows, plain or regex.
+3. Hide and show columns, with a column picker that filters as you type.
+4. Filter by this value from a cell's context menu (table data tab).
+5. Transposed view: one row shown as a two-column list of names and values.
+6. Freeze columns up to the selected one; reorder columns by dragging a header or from its menu.
+7. Remember each table's layout; saved filter presets per table.
+8. Copy rows as `UPDATE` statements; copy and export as Markdown.
+9. Go to a page number (table data tab).
+
+**B. Editor**
+
+10. A run button in the gutter beside each statement; run the current statement and move to the next.
+11. Cursor position and selection size in the status bar.
+12. Vim mode, off by default, in Dunlin and Whimbrel.
+13. Snippets with tab-stop placeholders.
+14. Version history for saved queries.
+15. History: filter by minimum duration, optionally search error messages, export the filtered list as `.sql`.
+
+**C. Connections and safety**
+
+16. Paste a connection URL into the form; copy a connection as a URL without its password.
+17. Query timeout per connection.
+18. Server sessions view: list them and cancel or terminate one.
+19. Preview the rows an `UPDATE` or `DELETE` would change.
+20. Unlock writes on a read-only connection for the current session only.
+21. Optional colour bar along the window in the active connection's colour.
+22. Pin editor tabs; pin tables and views to the top of the schema tree.
+23. Interface zoom.
+
+**D. Switching**
+
+24. A bar of open connections above the tab strip, so switching connections no longer means finding them again in the sidebar.
+25. A searchable list of every open tab in every open connection, from a button with the tab count (as in Whimbrel) and from a shortcut.
+
+## Out of scope
+
+Find and replace in the grid (a later addition, as staged edits). Conditional formatting. Excel export. Sessions for Redis (`CLIENT LIST`). Snippet sync or import/export. Everything in Tier 3 of the Tabularis review: ER diagram, copying tables between connections, the MCP server, notebooks, opening data files. A shortcut overlay already exists (⇧⌘/, task 8.10), and the classifier already treats `DELETE`/`UPDATE` inside a CTE, `PRAGMA` setters, `SELECT … INTO` and `EXPLAIN ANALYZE` of a write as writes or dangers, so neither is in this phase.
+
+## A. Grid
+
+### Roost grid changes
+
+`DataGrid` today keeps widths and order internally and has no context menu. It gains, all optional, so Whimbrel keeps working without changes:
+
+- `layout` / `onLayoutChange`: `{ widths, order, hidden, frozen }`, controlled. Without it the grid keeps that state itself, as now.
+- `cellMenu(cell) => MenuItem[]`: items the app adds to a cell's context menu. The grid adds its own (copy, freeze through this column, hide column).
+- `CellAdapter.numeric(value) => string | null`: the value as a decimal string when it is a number, for the summary. Adapters that leave it out get count-only summaries.
+- `transposed` / `onTransposedChange`.
+- `find` (query, regex flag, case flag) with `onFindResult({ matches, current })`. Matching uses `copyText`, so it finds what a copy would give, not the truncated preview.
+
+### Selection summary
+
+Computed in the grid by a pure function over the selected range and reported through `onSelectionSummary`, so each app places it. Dunlin shows it in `StatusBar` while the grid has focus.
+
+- Count is always shown, nulls excluded and counted apart (`12 values, 3 null`).
+- Sum, average, minimum and maximum appear when every non-null selected cell is numeric. Integers are summed as `BigInt`, so 64-bit values (strings on the wire, D-003) stay exact. A decimal or float makes the sum a `Number`, and the status bar marks it `≈`.
+- Above `MAX_SUMMARY_CELLS` (100 000, a named constant) only the count is shown, so selecting a whole large result never freezes the UI.
+
+### Find
+
+⌘F while the grid has focus opens a find bar over the grid. The editor's own ⌘F is unchanged, because the shortcut follows focus. Enter and ⇧Enter move between matches, and the grid scrolls to each one. The bar shows "3 of 41". It searches the loaded rows only and says so ("in this page"). An invalid regex shows its error and matches nothing.
+
+### Columns: hide, freeze, reorder
+
+- The column picker sits in the grid toolbar. It lists every column with a checkbox, a search field and "Show all". Hidden columns are left out of copy and of "Export current results". Table exports still write every column, and the export dialog says so.
+- Freezing uses sticky positioning. Frozen columns are always rendered, outside the column virtualiser's window. **Verify** that TanStack Virtual's column virtualisation leaves room for that, in the 11.2 spike.
+- Reordering is display only. It never changes the `SELECT` or the export column order.
+
+### Filter by this value (table data tab)
+
+`TablePageRequest` gains `conditions: Vec<ColumnCondition>` next to `key`. Each condition is `{ column, op, value }` with `op` one of `eq`, `not_eq`, `contains`, `starts_with`, `ends_with`, `is_null`, `is_not_null`. `dbc-core` builds the SQL: the column through `Dialect::quote_identifier`, the value as a bound parameter, never concatenated. The `LIKE` forms escape `%`, `_` and the escape character in the value, and add an explicit `ESCAPE` clause.
+
+Conditions show as removable chips beside the raw `WHERE` filter, combined with `AND`. A new condition starts again from the first page, as a new filter does (D-033). Binary and JSON cells offer only `is_null` and `is_not_null`.
+
+### Layout memory and filter presets
+
+- A table's layout (widths, order, hidden, frozen, transposed, sort) is saved per connection and table in `localStorage`, under `dunlin.layout.<connection id>.<schema>.<table>`. It's a UI convenience, like editor tabs (D-021). Columns that no longer exist are dropped when the layout is read back. "Reset layout" is in the column picker.
+- Filter presets are named sets of a raw filter, conditions and sort. They're stored per connection and table in the store (migration, new table `filter_presets`), because they're user content worth keeping with saved queries. A preset menu sits beside the filter bar: apply, save current, rename, delete.
+
+### Copy as UPDATE and Markdown
+
+- `UPDATE`: one statement per selected row, setting the selected columns and keyed by the row key. It uses the same identity rules as edits (D-023, D-031: the primary key, a unique key, or SQLite `rowid`). Literals come from `Dialect::render_literal`, as for `INSERT`. It's offered only where the result knows its table and key: table data, and editable query results (D-027).
+- Markdown: a pipe table with a header row. `|` is escaped, and newlines become `<br>`. It's added to `ExportKind`, so the export dialog and Copy as both offer it.
+
+### Go to page
+
+A page-number field in the pagination bar. A jump asks for that page by `OFFSET`, with no cursor. Next from there uses the cursor of the page it landed on, so seeking resumes (D-033). Previous from a page reached by a jump uses `OFFSET` until it reaches a page it has a cursor for. The field is disabled while the count is unknown.
+
+## B. Editor
+
+### Gutter run button and run-and-advance
+
+The gutter shows a run marker on the first line of each statement. It uses the ranges `sql_split` already returns (D-008, D-021). Clicking a marker runs that statement through the normal run path: dangers, read-only and transactions all apply. A new shortcut runs the statement under the cursor and then moves the cursor to the start of the next statement. Pick a binding that isn't in `registry.ts` yet; ⌥⌘Enter is free today. Markers are recomputed on the same debounce as the split.
+
+### Cursor position
+
+`Ln 12, Col 5` in the status bar while the editor has focus, plus `(34 chars, 3 lines)` when there's a selection. The editor component reports it through an optional `onCursorChange` added in `@roost/editor`.
+
+### Vim mode
+
+- `@roost/editor` gains an optional `keymap: "default" | "vim"` prop. With `"vim"` it loads the Vim extension lazily, so the default bundle doesn't grow. Library: `@replit/codemirror-vim`. **Verify** its current API, its CodeMirror 6 peer versions against Roost's, and how it must be ordered against other keymaps (it must come first).
+- A status line inside the editor shows the mode (`NORMAL`, `INSERT`, `VISUAL`) and pending `:` commands.
+- Dunlin setting `editorKeymap` (`"default"` | `"vim"`) in `Settings` (D-025), validated in `dbc-store`, with a select in Settings → Editor.
+- Escape: in Vim mode Escape belongs to the editor (back to normal mode), so it no longer cancels a run while the editor has focus. Cancel stays on the toolbar button. A second binding for cancel (⌘.) is added to the registry for everyone. App shortcuts that use ⌘ (run, format, save) keep working in every Vim mode, because Vim binds no ⌘ keys. **Verify** that in 11.2.
+- `:w` saves the tab as a saved query, the same as ⌘S. No other Ex commands are mapped.
+- Whimbrel adopts it by bumping its Roost tag and adding its own setting. That's done in the Whimbrel repository, tracked here as 11.12 so the phase isn't closed without it.
+
+### Snippets
+
+A snippet is a name, a trigger prefix, a body and a scope (one connection or all of them). It's stored in the store (new table `snippets`). The body uses CodeMirror's snippet syntax, `${1:placeholder}` and `${}`. Completion offers snippets whose prefix matches, above schema completions, and accepting one moves through its tab stops. **Verify** `snippetCompletion` in `@codemirror/autocomplete`. Snippets are managed in a Snippets section of the sidebar next to Saved queries: new, edit, duplicate, delete, search.
+
+### Saved query versions
+
+Saving over an existing saved query first copies the old text into `saved_query_versions` (`query_id`, `sql`, `saved_at`). It keeps the last `MAX_SAVED_QUERY_VERSIONS` (50) per query and deletes the oldest after that. Versions are listed per saved query, newest first. Each version can be opened read-only beside the current text, and "Restore" puts it back into the tab as an unsaved change. Deleting a query deletes its versions.
+
+### History
+
+- The `HistoryQuery` store filter gains `min_duration_ms` and `search_errors`. With `search_errors` the text search also matches `error`. Both are controls in the history panel.
+- "Export…" writes the entries currently filtered, oldest first, to a `.sql` file. Each statement is preceded by a `-- 2026-12-15 10:42:03 · 120 ms · ok` comment and ends with `;`. Statements are written as recorded. History never holds cell values (SECURITY.md).
+
+## C. Connections and safety
+
+### Connection URLs
+
+`features/connections/connectionUrl.ts`, pure and unit-tested:
+
+- Parse fills the form from `postgres://`, `postgresql://`, `mysql://`, `mariadb://`, `redis://`, `rediss://` and `sqlite:` / `file:` paths. That covers user, host (IPv6 brackets dropped), port, database, and TLS mode from `sslmode`/`ssl-mode`. A `%` that isn't a valid escape is kept literally instead of failing. A password in the URL goes into the form's password field, and only reaches the keychain if the user saves with "remember". It's never written to the profile.
+- An unknown scheme or a parse failure shows the reason under the field and changes nothing.
+- "Copy as URL" on a connection's context menu builds the URL from the profile with no password and no SSH settings. It percent-encodes user and database.
+
+### Query timeout
+
+`ConnectionProfile.query_timeout_secs: Option<u32>`: none by default, 1 to 86 400 when set. The session manager enforces it, not the driver. An editor run or a table page that's still running when the timer expires is cancelled through the driver's existing cancel (D-017), and the result is the error `QueryTimedOut { after_secs }`. One mechanism works for all four drivers, with no server-specific settings. Exports, imports and Explain analyze are exempt, because they're long by design and have their own cancel. The timeout is shown in the connection form under Advanced.
+
+### Server sessions
+
+`Connection::server_sessions() -> Option<Vec<ServerSession>>` and `Connection::end_session(id, EndSession::Cancel | EndSession::Terminate)`, gated by capability `server_sessions`:
+
+| | PostgreSQL | MySQL / MariaDB | SQLite, Redis |
+|---|---|---|---|
+| List | `pg_stat_activity`: pid, user, database, client address, state, started, running query | `information_schema.PROCESSLIST` | none |
+| Cancel | `pg_cancel_backend(pid)` | `KILL QUERY id` | — |
+| Terminate | `pg_terminate_backend(pid)` | `KILL id` | — |
+
+The id is a bound parameter where the server allows it. MySQL `KILL` takes no parameter, so the id is parsed as an unsigned integer and rendered as one, never taken as text. The Sessions dialog opens from the command palette, like Query statistics. It marks the app's own sessions and refuses to end them. It asks for confirmation before ending any other session. It's refused on read-only connections, because ending another session changes the server. The query column is the server's text; it's not logged.
+
+### Preview affected rows
+
+For an `UPDATE` or `DELETE` under the cursor, the editor offers "Preview affected rows". It's also shown in the danger confirmation dialog. `dbc_core::sql::affected_preview(statement, rules) -> Option<String>` uses the shared lexer to rewrite only the simple forms:
+
+- `UPDATE <table> SET … [WHERE …]` → `SELECT * FROM <table> [WHERE …]`
+- `DELETE FROM <table> [WHERE …]` → `SELECT * FROM <table> [WHERE …]`
+
+The `WHERE` text is the user's own statement, copied verbatim; no values are added. The result runs as a normal read with the tab's row limit, plus a `SELECT COUNT(*)` with the same `WHERE`. The following get `None`, and the action is disabled with the reason as a tooltip: joins, `USING`, `FROM` in an `UPDATE`, a CTE, `ORDER BY`/`LIMIT` on the write, `RETURNING`, more than one table, and placeholders.
+
+### Unlock writes for this session
+
+For a connection whose profile is read-only, "Unlock writes" (on the status bar badge and in the palette) asks for confirmation that names the connection. It then reconnects that session without the read-only guard. The badge turns into a red `WRITES UNLOCKED` with a "Lock" button, and the colour bar (if on) pulses once. The unlock is never saved. Closing the session, restarting or pressing "Lock" restores read-only; locking means reconnecting again. An open manual transaction (D-028) must be committed or rolled back before either reconnect. A SQLite file opened read-only (FR-1.3) is reopened read-write the same way.
+
+### Colour bar
+
+Setting `connectionColorBar: bool`, off by default. When it's on, a 3 px bar runs along the top of the window in the active tab's connection colour, and nothing shows for a connection without one. It adds to the colour dot in the status bar; it doesn't replace it.
+
+### Pins
+
+- Editor tabs: "Pin tab" in the tab's context menu. Pinned tabs sit leftmost, show a pin instead of the close button, are skipped by "Close others" and ⌘W, and are saved with the tab (D-021 gains `pinned`).
+- Tables and views: "Pin" in the schema tree's context menu. They're listed in a Pinned group at the top of their database, saved in `localStorage` under `dunlin.pins.<connection id>`. A pin whose object no longer exists is dropped silently when the tree loads, which is a UI convenience, not an error.
+
+### Interface zoom
+
+Setting `uiScale` (80 to 150 percent, steps of 10, default 100). ⌘= and ⌘− step it and ⌘0 resets it, registered in the shortcut registry. It's applied with the webview's zoom. **Verify** `WebviewWindow::set_zoom` in Tauri 2 and how it interacts with `devicePixelRatio`-based canvas sizing. Grid row height and column widths scale with it, because they're in CSS pixels.
+
+## D. Switching
+
+Today the workspace shows only the active connection's tabs. The only way to reach another open connection is to click it again in the sidebar's connection list (`sessionsStore.open` focuses an existing session).
+
+### Open connections bar
+
+- Shown above the tab strip when two or more sessions are open. One chip per open session, in the order they were opened, with the connection's colour, logo (D-041), name and read-only badge. Clicking a chip calls `sessionsStore.activate`, and that connection's tabs come back as they were left, because each session keeps its own workspace.
+- A chip's context menu has Refresh schema, Close connection (with the unsaved-work guard), and Copy as URL (11.18).
+- ⌘1–⌘9 focus the first nine open connections, and ⌃⌘→ / ⌃⌘← step through them. The tab shortcuts (⌃Tab, ⌘⌥←/→) still move within the active connection. None of these keys are in `registry.ts` today.
+- A session that was lost (`markLost`) disappears from the bar, as it does from the sidebar.
+
+### Open tabs list
+
+- The generic list moves to `@roost/ui` as `OpenTabsList`, from Whimbrel's `features/tabs/OpenTabsList.tsx`. It keeps the behaviour (search field focused on open, arrow keys, Enter, Escape, close button per row, dismiss on outside click). The app supplies the rows: `{ id, title, detail, marker?, dirty, group? }`, and `group` adds headed sections. Whimbrel then uses the Roost component instead of its own (11.29).
+- Dunlin lists every view of every open session, grouped by connection (colour dot and name), active connection first. A row shows the tab's title, its kind (query, table, data, key), and for table and data views the schema-qualified name. Editor tabs with unsaved text are marked dirty. Search matches the title, the qualified name and the connection name.
+- Picking a row activates its session and then the view. Closing a row closes that view through the same path as the tab strip, so unsaved edits still ask first.
+- It opens from a button at the right of the tab strip showing the total count ("12"), from ⌘E, and from the palette command "Find an open tab".
+
+## Tasks
+
+### Setup
+
+- [ ] 11.1 Bump Dunlin to the current Roost tag (v0.1.6); fix anything the three releases changed. Existing tests pass.
+- [ ] 11.2 Spike: frozen columns with column virtualisation in `@roost/grid`, and `@replit/codemirror-vim` with Roost's CodeMirror versions and app ⌘ shortcuts. Record results in this brief; fix the brief where it's wrong.
+
+### A. Grid (Roost)
+
+- [ ] 11.3 Controlled `layout` with widths, order, hidden and frozen; column picker; drag and menu reorder; freeze through column. Grid tests for each, including copy skipping hidden columns.
+- [ ] 11.4 Selection summary: pure function with tests for integers past 2^53, decimals (`≈`), nulls, mixed text, and the cell cap; `onSelectionSummary`.
+- [ ] 11.5 Find bar: plain, case and regex matching on `copyText`, next and previous, scroll to match, invalid regex. Tests.
+- [ ] 11.6 Transposed view, with keyboard navigation and copy. Tests.
+- [ ] 11.7 `cellMenu` context menu hook. Tag a Roost release with 11.3–11.7.
+
+### A. Grid (Dunlin)
+
+- [ ] 11.8 `ColumnCondition` in `TablePageRequest`; SQL built in `dbc-core` with bound values and escaped `LIKE`. Unit tests per op and dialect; conformance case that `%` and `_` in a value match literally. Chips and the "Filter by this value" menu in `TableData`.
+- [ ] 11.9 Layout memory per table in `localStorage` with stale-column cleanup; filter presets (store migration, commands, menu). Tests.
+- [ ] 11.10 Copy as `UPDATE` (rows with a key only) and Markdown export/copy. Unit tests with awkward values, as in 8.1.
+- [ ] 11.11 Status bar summary and go to page (with the D-033 cursor rules above). Tests.
+
+### B. Editor
+
+- [ ] 11.12 Vim mode in `@roost/editor` (lazy, mode line), Roost release; Dunlin setting, ⌘. cancel binding, `:w`; **Whimbrel**: bump the Roost tag and add its own setting, in its repository.
+- [ ] 11.13 Gutter run markers and run-and-advance. Tests that a marker runs through the danger check.
+- [ ] 11.14 Cursor position and selection size in the status bar.
+- [ ] 11.15 Snippets: store table and commands, completion with tab stops, sidebar management. Tests.
+- [ ] 11.16 Saved query versions: store table, cap, list, side-by-side view, restore. Store tests for the cap and cascade delete.
+- [ ] 11.17 History: minimum duration, error search, `.sql` export. Store and frontend tests.
+
+### C. Connections and safety
+
+- [ ] 11.18 Connection URL parse and copy, with tests for every scheme, IPv6, bad escapes, TLS params and the no-password rule.
+- [ ] 11.19 Query timeout: profile field and validation, session manager timer with cancel, `QueryTimedOut`, exemptions. Command tests with the fake driver; conformance case per SQL driver with a sleeping query.
+- [ ] 11.20 Server sessions: per-driver `server_sessions` and `end_session`, refusal of own sessions and on read-only, the dialog. Integration tests on PostgreSQL and MySQL.
+- [ ] 11.21 `affected_preview` in `dbc-core` with tests for every accepted and refused form; editor action and danger dialog button.
+- [ ] 11.22 Unlock and lock writes: reconnect in the session manager, transaction check, badge, never saved. Command tests that a restart is read-only again.
+- [ ] 11.23 Colour bar setting; pin tabs and pin tables. Tests.
+- [ ] 11.24 Interface zoom setting and shortcuts.
+
+### D. Switching
+
+- [ ] 11.25 `OpenTabsList` in `@roost/ui` with groups, ported from Whimbrel with its tests; Roost release.
+- [ ] 11.26 Open connections bar with chips, context menu and the unsaved-work guard on close. Tests that switching keeps each session's active tab.
+- [ ] 11.27 ⌘1–⌘9 and ⌃⌘←/→ in the shortcut registry, with tests for order and wrapping.
+- [ ] 11.28 Open tabs list across sessions: rows, grouping, search, pick and close, ⌘E and the palette command. Tests.
+- [ ] 11.29 **Whimbrel**: replace its `OpenTabsList` with the Roost one after bumping the tag, in its repository.
+
+### End to end
+
+- [ ] 11.30 E2E: filter by a cell value, hide a column, reopen the table and find the layout kept; run a statement from the gutter; time out a slow query; unlock and relock a read-only connection; with two connections open, switch with the bar and with ⌘E, and find each connection's tabs as they were left.
+
+## Decisions to record
+
+When the work confirms them, add entries for: grid layout controlled by the app and saved per table in `localStorage` (11.3, 11.9); column conditions as bound parameters beside the raw filter (11.8); the query timeout enforced by the session manager through cancel (11.19); unlocking writes by reconnecting, never saved (11.22); Vim mode in the shared editor (11.12); the open tabs list shared through Roost, and the open connections bar (11.25, 11.26).
+
+## Acceptance criteria
+
+- The selection summary is exact for 64-bit integers and never freezes the UI on a full result.
+- Find, hide, freeze, reorder and transposed view work in table data and query results, and in Whimbrel after its tag bump.
+- A value containing `%`, `_` or a quote filters exactly that value on all three SQL databases.
+- A table's layout and its presets survive closing the table and restarting the app.
+- Vim mode is off by default, can be turned on in Dunlin and Whimbrel, and every app shortcut except Escape-to-cancel works in it.
+- A query past its connection's timeout is cancelled on the server and reported as a timeout, on every SQL driver.
+- Ending a server session needs confirmation, is refused for the app's own sessions and on read-only connections.
+- Preview affected rows shows the same rows the write would change for every accepted form, and is disabled with a reason for the rest.
+- Unlocking writes never persists: after a restart the connection is read-only again.
+- With several connections open, any of them and any of their tabs can be reached without the sidebar, by mouse and by keyboard.
+- Whimbrel and Dunlin use the same `OpenTabsList` from Roost.
+
+## Manual smoke
+
+1. Select a numeric column of a large table and read the summary; select everything and check the UI stays responsive.
+2. Filter a table by a cell value with `%` in it, save it as a preset, restart, apply the preset.
+3. Paste a PostgreSQL URL with `sslmode=require` into a new connection; copy it back and check it has no password.
+4. Set a 2-second timeout and run `SELECT pg_sleep(10)`; open Sessions from another connection while it runs.
+5. Turn on Vim mode, edit and run a query with ⌘Enter, save with `:w`.
+6. Unlock a read-only connection, run an `UPDATE` after previewing its rows, lock it again.
+7. Open three connections with several tabs each; move between them with ⌘1–⌘3, then find a table tab of another connection with ⌘E.

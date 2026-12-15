@@ -1,6 +1,6 @@
 # Roadmap
 
-Ten phases. Each ends with something runnable and has a brief in `docs/phases/` with tasks, tests and acceptance criteria.
+Eleven phases. Each ends with something runnable and has a brief in `docs/phases/` with tasks, tests and acceptance criteria.
 
 ## Status
 
@@ -14,6 +14,7 @@ Ten phases. Each ends with something runnable and has a brief in `docs/phases/` 
 - [ ] [Phase 8: Polish](phases/phase-8-polish.md) — export, saved queries, shortcuts, packaging
 - [x] [Phase 9: Schema editing](phases/phase-9-schema-editing.md) — columns, indexes, keys and constraints from the table detail tab
 - [x] [Phase 10: Query performance](phases/phase-10-query-performance.md) — measured plans, plan hints with simple index suggestions, table and server statistics
+- [ ] [Phase 11: Workbench](phases/phase-11-workbench.md) — grid summary, find, column layout and value filters; Vim mode and editor conveniences; switching between open connections and tabs; URLs, query timeout, server sessions and write unlock
 
 ## Order and dependencies
 
@@ -26,6 +27,8 @@ Ten phases. Each ends with something runnable and has a brief in `docs/phases/` 
            │          │
            │          └──► 9
            └──► 10 (also needs 5)
+
+6, 7, 8 ──► 11
 ```
 
 Phases 3, 5 and 6 can be reordered among themselves once their predecessors are done. Phase 1 and 2 come first because they prove the driver abstraction, which is the most expensive thing to get wrong.
@@ -43,6 +46,7 @@ Phases 3, 5 and 6 can be reordered among themselves once their predecessors are 
 | FR-7 Export | 8 |
 | Schema editing (post-v1) | 9 |
 | Query performance (post-v1) | 10 |
+| Workbench (post-v1) | 11 |
 
 ## Risks to retire early
 
