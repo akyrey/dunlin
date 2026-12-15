@@ -15,6 +15,7 @@ export type ShortcutId =
   | "previous-tab"
   | "focus-results"
   | "run-statement"
+  | "run-and-advance"
   | "run-script"
   | "explain"
   | "format-sql"
@@ -55,6 +56,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
     group: "Editor",
     description: "Run the statement at the cursor, or the selection",
     keys: ["Mod-Enter"],
+  },
+  {
+    id: "run-and-advance",
+    group: "Editor",
+    description: "Run the statement at the cursor and move to the next",
+    keys: ["Mod-Alt-Enter"],
   },
   {
     id: "run-script",

@@ -8,7 +8,15 @@ import { type EditorHandle, SqlEditor } from "./SqlEditor";
 
 const mod = /Mac/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
 
-function renderEditor(running = false) {
+type Options = { running?: boolean; text?: string; ranges?: { start: number; end: number }[] };
+
+function renderEditor(options: Options | boolean = {}) {
+  const {
+    running = false,
+    text = "SELECT 1",
+    ranges = null,
+  } = typeof options === "boolean" ? { running: options } : options;
+  const handleRef = createRef<EditorHandle>();
   const props = {
     onRun: vi.fn(),
     onCancel: vi.fn(),
@@ -16,19 +24,19 @@ function renderEditor(running = false) {
   };
   render(
     <SqlEditor
-      initialText="SELECT 1"
+      initialText={text}
       driver="sqlite"
       completion={undefined}
-      ranges={null}
+      ranges={ranges ? ranges.map((r) => ({ ...r, danger: null })) : null}
       errorRange={null}
       running={running}
       onChange={vi.fn()}
       onFormatError={vi.fn()}
-      handleRef={createRef<EditorHandle>()}
+      handleRef={handleRef}
       {...props}
     />,
   );
-  return { ...props, content: screen.getByLabelText("SQL editor") };
+  return { ...props, handleRef, content: screen.getByLabelText("SQL editor") };
 }
 
 const key = (target: Element, init: KeyboardEventInit) => fireEvent.keyDown(target, init);
@@ -80,5 +88,34 @@ describe("SqlEditor keys", () => {
     key(content, { key: "Escape", code: "Escape" });
 
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs a statement from its gutter marker, and runs and advances with the shortcut", () => {
+    const text = "SELECT 1;\n\nSELECT 2;";
+    const { content, onRun, handleRef } = renderEditor({
+      text,
+      ranges: [
+        { start: 0, end: 9 },
+        { start: 11, end: 20 },
+      ],
+    });
+
+    // CodeMirror hides the gutters from assistive technology; the shortcuts do the same job.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Run the statement on line 3", hidden: true }),
+    );
+    expect(onRun).toHaveBeenLastCalledWith({ from: 11, to: 11, head: 11 }, "statement");
+    expect(
+      screen.queryByRole("button", { name: "Run the statement on line 2", hidden: true }),
+    ).toBeNull();
+
+    handleRef.current?.focusAt(3);
+    key(content, { key: "Enter", code: "Enter", altKey: true, ...mod });
+    expect(onRun).toHaveBeenLastCalledWith({ from: 3, to: 3, head: 3 }, "statement");
+    expect(handleRef.current?.selection().head).toBe(11);
+
+    // The last statement runs and the cursor stays.
+    key(content, { key: "Enter", code: "Enter", altKey: true, ...mod });
+    expect(handleRef.current?.selection().head).toBe(11);
   });
 });

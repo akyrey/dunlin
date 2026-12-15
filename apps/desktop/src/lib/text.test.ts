@@ -32,6 +32,15 @@ describe("statementAt", () => {
     expect(statementAt([{ start: 4, end: 9 }], 1)).toEqual({ start: 4, end: 9 });
   });
 
+  it("picks the statement starting at the cursor over one ending there", () => {
+    const adjacent = [
+      { start: 0, end: 9 },
+      { start: 9, end: 18 },
+    ];
+    expect(statementAt(adjacent, 9)).toEqual({ start: 9, end: 18 });
+    expect(statementAt(adjacent, 18)).toEqual({ start: 9, end: 18 });
+  });
+
   it("returns null without statements", () => {
     expect(statementAt([], 0)).toBeNull();
   });

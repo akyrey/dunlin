@@ -21,6 +21,7 @@ import { bindingOf, keysOf } from "../shortcuts/registry";
 import { useEditorAppearance } from "@roost/editor";
 import { useSettings } from "../settings/settingsStore";
 import { loadVim, onVimSave } from "./vimMode";
+import { nextStatementStart, runGutter } from "./runGutter";
 
 export type EditorHandle = {
   selection: () => Selection;
@@ -178,6 +179,19 @@ export function SqlEditor(props: Props) {
       keymap.of([
         ...otherCancelKeys.map((key) => ({ key, run: cancel })),
         { key: bindingOf("run-statement"), run: run("statement") },
+        {
+          key: bindingOf("run-and-advance"),
+          run: (target) => {
+            const selection = selectionOf(target);
+            callbacks.current.onRun(selection, "statement");
+            if (selection.from !== selection.to) return true;
+            const next = nextStatementStart(target.state.field(marksField).ranges, selection.head);
+            if (next !== null) {
+              target.dispatch({ selection: EditorSelection.cursor(next), scrollIntoView: true });
+            }
+            return true;
+          },
+        },
         { key: bindingOf("run-script"), run: run("script") },
         {
           key: bindingOf("explain"),
@@ -219,6 +233,12 @@ export function SqlEditor(props: Props) {
           languageSlot.current.of(language(callbacks.current.driver, callbacks.current.completion)),
           marksField,
           marksDecorations,
+          runGutter(
+            (target) => target.state.field(marksField).ranges,
+            (start) => {
+              callbacks.current.onRun({ from: start, to: start, head: start }, "statement");
+            },
+          ),
           EditorView.contentAttributes.of({
             "aria-label": "SQL editor",
             // No smart quotes, dashes or spelling fixes in SQL.

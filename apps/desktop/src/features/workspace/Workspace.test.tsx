@@ -152,6 +152,27 @@ describe("workspace tabs", () => {
     expect(tabText()).toBe("select a, b from people");
   });
 
+  it("runs a statement from the gutter through the danger check", async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "New connection" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.selectOptions(within(dialog).getByLabelText("Database type"), "sqlite");
+    await userEvent.type(within(dialog).getByLabelText("Name"), "People");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Browse…" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    const id = (await vi.waitFor(() => useConnections.getState().profiles[0]))?.id ?? "";
+    saveTabs(id, [{ title: "Mixed", text: "SELECT 1;\nDELETE FROM people;", rowLimit: 100 }]);
+    await userEvent.click(screen.getByRole("button", { name: /^People/ }));
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Run the statement on line 2", hidden: true }),
+    );
+    const danger = await screen.findByRole("dialog", { name: "Run a dangerous statement?" });
+    await userEvent.click(within(danger).getByRole("button", { name: "Run anyway" }));
+
+    expect(await screen.findByText(/^2 rows affected/)).toBeInTheDocument();
+  });
+
   it("asks before closing a data tab with unapplied edits", async () => {
     render(<App />);
     const strip = await open();
