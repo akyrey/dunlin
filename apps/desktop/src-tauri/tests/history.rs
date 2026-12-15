@@ -5,7 +5,7 @@ mod common;
 
 use dbc_store::HistoryOutcome;
 use dunlin_lib::commands;
-use dunlin_lib::ipc::{ConnectionIdArgs, HistoryListArgs};
+use dunlin_lib::ipc::{ConnectionIdArgs, HistoryExportArgs, HistoryListArgs};
 
 use common::Fixture;
 
@@ -15,6 +15,8 @@ fn list(connection_id: &str, search: Option<&str>) -> HistoryListArgs {
         search: search.map(str::to_owned),
         limit: 50,
         before: None,
+        min_duration_ms: None,
+        search_errors: false,
     }
 }
 
@@ -106,4 +108,69 @@ async fn history_survives_a_restart_and_can_be_searched_and_cleared() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].statement, "SELECT name FROM customers");
     assert!(cleared.is_empty());
+}
+
+#[tokio::test]
+async fn exports_the_filtered_history_oldest_first_as_sql() {
+    let fixture = Fixture::new();
+    let path = fixture.database();
+    let session = fixture.session_on(&path, false).await;
+    let connection_id = session.connection_id.clone();
+    fixture.run(&session, "SELECT 1").await.unwrap();
+    fixture
+        .run(&session, "SELECT * FRM customers")
+        .await
+        .unwrap_err();
+    fixture.run(&session, "SELECT 2").await.unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("history.sql");
+    let export = |search: Option<&str>, search_errors: bool| HistoryExportArgs {
+        connection_id: connection_id.clone(),
+        search: search.map(str::to_owned),
+        min_duration_ms: None,
+        search_errors,
+        utc_offset_minutes: 0,
+        path: target.to_string_lossy().into_owned(),
+    };
+
+    let all = commands::history_export(&fixture.state, export(None, false))
+        .await
+        .unwrap();
+    let text = std::fs::read_to_string(&target).unwrap();
+    let errors = commands::history_export(&fixture.state, export(Some("syntax"), true))
+        .await
+        .unwrap();
+    let only_errors = std::fs::read_to_string(&target).unwrap();
+
+    assert_eq!(all, 3);
+    let statements: Vec<&str> = text.lines().filter(|l| !l.starts_with("-- ")).collect();
+    assert_eq!(
+        statements,
+        vec!["SELECT 1;", "", "SELECT * FRM customers;", "", "SELECT 2;"]
+    );
+    assert!(text.lines().nth(3).unwrap().ends_with("· error"));
+    assert_eq!(errors, 1);
+    assert!(only_errors.contains("SELECT * FRM customers;"));
+    assert!(!dir.path().join("history.sql.partial").exists());
+}
+
+#[tokio::test]
+async fn export_refuses_a_relative_path() {
+    let fixture = Fixture::new();
+
+    let error = commands::history_export(
+        &fixture.state,
+        HistoryExportArgs {
+            connection_id: "c".into(),
+            search: None,
+            min_duration_ms: None,
+            search_errors: false,
+            utc_offset_minutes: 0,
+            path: "history.sql".into(),
+        },
+    )
+    .await
+    .unwrap_err();
+
+    assert_eq!(error.code, "invalid_argument");
 }

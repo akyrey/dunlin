@@ -78,7 +78,8 @@ Errors from `session_open` and `connection_test` carry `detail.stage`: `ssh_conn
 | `schema_refresh` | `{ sessionId }` | none (clears the session's metadata cache) | 4 |
 | `schema_snippets` | `{ sessionId, table }` | `TableSnippets` (`qualifiedName`, `select`), quoted for the dialect | 4 |
 | `schema_completion` | `{ sessionId, namespace }` | `CompletionSchema` (cached with the other `schema_*` results) | 5 |
-| `history_list` | `{ connectionId, search?, limit (1..=500), before? }` | `HistoryEntry[]`, newest first; `before` is the last id of the previous page | 5 |
+| `history_list` | `{ connectionId, search?, limit (1..=500), before?, minDurationMs?, searchErrors? }` | `HistoryEntry[]`, newest first; `before` is the last id of the previous page; with `searchErrors` the search also matches the error message (11) | 5 |
+| `history_export` | `{ connectionId, search?, minDurationMs?, searchErrors?, utcOffsetMinutes, path }` | the number of statements written: every entry the filters keep, oldest first, each after a `-- 2026-12-15 10:42:03 · 120 ms · ok` comment and ending in `;`. The file is written beside `path` and renamed into place | 11 |
 | `history_clear` | `{ connectionId }` | none | 5 |
 | `table_page` | `{ sessionId, viewId, table, filter?, key?, sort, limit (1..=10000), offset, after? }` | `TablePage` (columns, rows, hasMore, cursor, elapsedMs). `cursor` holds the last row's order values when another page follows and the order can seek (row key, no nullable order column); passing it back as `after` starts the next page after that row instead of at `offset` (D-033) | 6 |
 | `table_count` | `{ sessionId, viewId, table, filter?, key?, exact }` | `RowCount` (`exact`, `estimate` or `unknown`; rows as a string) | 6 |

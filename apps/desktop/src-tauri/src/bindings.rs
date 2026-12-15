@@ -62,6 +62,7 @@ fn export_all(dir: &Path) {
     SshKnownHostRemoveArgs::export_all(&config).unwrap();
     KnownHost::export_all(&config).unwrap();
     HistoryListArgs::export_all(&config).unwrap();
+    crate::ipc::HistoryExportArgs::export_all(&config).unwrap();
     HistoryEntry::export_all(&config).unwrap();
     TablePageArgs::export_all(&config).unwrap();
     TablePage::export_all(&config).unwrap();

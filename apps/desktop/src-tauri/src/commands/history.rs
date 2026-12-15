@@ -5,10 +5,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use dbc_core::DbError;
 use dbc_core::result::StatementOutcome;
-use dbc_store::{HistoryEntry, HistoryOutcome, HistoryQuery, NewHistoryEntry};
+use dbc_store::{
+    HistoryEntry, HistoryFilter, HistoryOutcome, HistoryQuery, NewHistoryEntry, history_sql,
+};
 
 use crate::error::AppError;
-use crate::ipc::{ConnectionIdArgs, HistoryListArgs};
+use crate::ipc::{ConnectionIdArgs, HistoryExportArgs, HistoryListArgs};
+
+use super::export::{destination, io_error};
 use crate::state::AppState;
 
 /// Milliseconds since the Unix epoch.
@@ -80,7 +84,11 @@ pub async fn history_list(
     state
         .with_store(move |store| {
             let query = HistoryQuery {
-                search: args.search.as_deref(),
+                filter: HistoryFilter {
+                    search: args.search.as_deref(),
+                    min_duration_ms: args.min_duration_ms,
+                    search_errors: args.search_errors,
+                },
                 limit: args.limit,
                 before: args.before,
             };
@@ -89,6 +97,41 @@ pub async fn history_list(
                 .map_err(AppError::from)
         })
         .await
+}
+
+/// Utc offsets beyond any real time zone (±18 h) are refused.
+const MAX_UTC_OFFSET_MINUTES: i32 = 18 * 60;
+
+/// Writes the filtered entries, oldest first, and returns how many were written.
+pub async fn history_export(state: &AppState, args: HistoryExportArgs) -> Result<usize, AppError> {
+    if args.utc_offset_minutes.abs() > MAX_UTC_OFFSET_MINUTES {
+        return Err(AppError::invalid("The time zone offset is out of range"));
+    }
+    let (path, partial) = destination(&args.path)?;
+    let offset = args.utc_offset_minutes;
+    let entries = state
+        .with_store(move |store| {
+            let filter = HistoryFilter {
+                search: args.search.as_deref(),
+                min_duration_ms: args.min_duration_ms,
+                search_errors: args.search_errors,
+            };
+            store
+                .history_for_export(&args.connection_id, &filter)
+                .map_err(AppError::from)
+        })
+        .await?;
+    let text = history_sql(&entries, offset);
+    // Written beside the target and renamed, so a failure never leaves half a file.
+    tokio::fs::write(&partial, text)
+        .await
+        .map_err(|e| io_error(&e))?;
+    if let Err(error) = tokio::fs::rename(&partial, &path).await {
+        // Best effort: the partial file is ours and useless now.
+        let _ = tokio::fs::remove_file(&partial).await;
+        return Err(io_error(&error));
+    }
+    Ok(entries.len())
 }
 
 pub async fn history_clear(state: &AppState, args: ConnectionIdArgs) -> Result<(), AppError> {

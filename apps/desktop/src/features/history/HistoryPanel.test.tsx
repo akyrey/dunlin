@@ -7,7 +7,13 @@ import { HistoryPanel } from "./HistoryPanel";
 
 vi.mock("../../ipc", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../ipc")>();
-  return { ...actual, historyList: vi.fn(), historyClear: vi.fn() };
+  return {
+    ...actual,
+    historyList: vi.fn(),
+    historyClear: vi.fn(),
+    historyExport: vi.fn(),
+    pickHistoryExportFile: vi.fn(),
+  };
 });
 
 function entry(id: number, statement: string, patch: Partial<HistoryEntry> = {}): HistoryEntry {
@@ -31,6 +37,8 @@ const page = (start: number, count: number) =>
 beforeEach(() => {
   vi.mocked(ipc.historyList).mockReset();
   vi.mocked(ipc.historyClear).mockReset();
+  vi.mocked(ipc.historyExport).mockReset();
+  vi.mocked(ipc.pickHistoryExportFile).mockReset();
 });
 
 function renderPanel() {
@@ -74,6 +82,8 @@ describe("HistoryPanel", () => {
       search: undefined,
       limit: 50,
       before: 11,
+      minDurationMs: undefined,
+      searchErrors: false,
     });
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
 
@@ -85,6 +95,8 @@ describe("HistoryPanel", () => {
         search: "users",
         limit: 50,
         before: undefined,
+        minDurationMs: undefined,
+        searchErrors: false,
       });
     });
     vi.mocked(ipc.historyClear).mockResolvedValue(undefined);
@@ -103,5 +115,54 @@ describe("HistoryPanel", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("cannot clear");
     await userEvent.click(screen.getByRole("button", { name: "Close history" }));
     expect(props.onClose).toHaveBeenCalled();
+  });
+
+  it("filters by minimum duration and searches errors", async () => {
+    vi.mocked(ipc.historyList).mockResolvedValue([]);
+    renderPanel();
+    await waitFor(() => {
+      expect(ipc.historyList).toHaveBeenCalled();
+    });
+
+    await userEvent.type(screen.getByLabelText("Minimum duration in milliseconds"), "250");
+    await userEvent.click(screen.getByLabelText("Search errors"));
+
+    await waitFor(() => {
+      expect(vi.mocked(ipc.historyList).mock.lastCall?.[0]).toMatchObject({
+        minDurationMs: 250,
+        searchErrors: true,
+      });
+    });
+  });
+
+  it("exports what the filters show to a chosen .sql file", async () => {
+    vi.mocked(ipc.historyList).mockResolvedValue([]);
+    vi.mocked(ipc.pickHistoryExportFile).mockResolvedValue("/tmp/history.sql");
+    vi.mocked(ipc.historyExport).mockResolvedValue(2);
+    renderPanel();
+    await userEvent.type(screen.getByLabelText("Search history"), "users");
+
+    await userEvent.click(screen.getByRole("button", { name: "Export…" }));
+
+    await waitFor(() => {
+      expect(ipc.historyExport).toHaveBeenCalledWith({
+        connectionId: "c1",
+        search: "users",
+        minDurationMs: undefined,
+        searchErrors: false,
+        utcOffsetMinutes: -new Date().getTimezoneOffset(),
+        path: "/tmp/history.sql",
+      });
+    });
+  });
+
+  it("does nothing when the save dialog is cancelled", async () => {
+    vi.mocked(ipc.historyList).mockResolvedValue([]);
+    vi.mocked(ipc.pickHistoryExportFile).mockResolvedValue(null);
+    renderPanel();
+
+    await userEvent.click(screen.getByRole("button", { name: "Export…" }));
+
+    expect(ipc.historyExport).not.toHaveBeenCalled();
   });
 });

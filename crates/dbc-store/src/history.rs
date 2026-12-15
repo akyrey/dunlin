@@ -68,11 +68,29 @@ pub struct HistoryEntry {
     pub error: Option<String>,
 }
 
+/// Which entries a list or an export covers.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HistoryFilter<'a> {
+    /// Case-insensitive substring of the statement (and of the error, with `search_errors`).
+    pub search: Option<&'a str>,
+    /// Only statements that ran at least this long (task 11.17).
+    pub min_duration_ms: Option<u64>,
+    pub search_errors: bool,
+}
+
+/// The filter as SQL over `?1` (connection) to `?4`; see `filter_params`.
+const FILTER_SQL: &str = "connection_id = ?1
+   AND (?2 IS NULL OR instr(lower(statement), lower(?2)) > 0
+        OR (?3 AND instr(lower(coalesce(error, '')), lower(?2)) > 0))
+   AND (?4 IS NULL OR duration_ms >= ?4)";
+
+const ENTRY_COLUMNS: &str = "id, connection_id, statement, started_at, duration_ms, outcome,
+    row_count, truncated, error";
+
 /// A page of history, newest first.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HistoryQuery<'a> {
-    /// Case-insensitive substring of the statement.
-    pub search: Option<&'a str>,
+    pub filter: HistoryFilter<'a>,
     pub limit: usize,
     /// Only entries older than this id (the last id of the previous page).
     pub before: Option<i64>,
@@ -80,6 +98,35 @@ pub struct HistoryQuery<'a> {
 
 fn to_i64(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
+}
+
+/// `?2` to `?4` of `FILTER_SQL`. A blank search matches everything.
+fn filter_params(filter: &HistoryFilter<'_>) -> (Option<String>, bool, Option<i64>) {
+    let search = filter
+        .search
+        .filter(|s| !s.trim().is_empty())
+        .map(str::to_owned);
+    (
+        search,
+        filter.search_errors,
+        filter.min_duration_ms.map(to_i64),
+    )
+}
+
+fn entry_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
+    Ok(HistoryEntry {
+        id: row.get(0)?,
+        connection_id: row.get(1)?,
+        statement: row.get(2)?,
+        started_at: row.get(3)?,
+        duration_ms: u64::try_from(row.get::<_, i64>(4)?).unwrap_or(0),
+        outcome: HistoryOutcome::parse(&row.get::<_, String>(5)?),
+        row_count: row
+            .get::<_, Option<i64>>(6)?
+            .map(|n| u64::try_from(n).unwrap_or(0)),
+        truncated: row.get(7)?,
+        error: row.get(8)?,
+    })
 }
 
 impl Store {
@@ -125,34 +172,38 @@ impl Store {
         query: &HistoryQuery<'_>,
     ) -> Result<Vec<HistoryEntry>, StoreError> {
         let limit = query.limit.clamp(1, MAX_HISTORY_PAGE);
-        let mut statement = self.connection.prepare(
-            "SELECT id, connection_id, statement, started_at, duration_ms, outcome, row_count,
-                    truncated, error
-             FROM query_history
-             WHERE connection_id = ?1
-               AND (?2 IS NULL OR instr(lower(statement), lower(?2)) > 0)
-               AND (?3 IS NULL OR id < ?3)
-             ORDER BY id DESC LIMIT ?4",
-        )?;
-        let search = query.search.filter(|s| !s.trim().is_empty());
+        let mut statement = self.connection.prepare(&format!(
+            "SELECT {ENTRY_COLUMNS} FROM query_history
+             WHERE {FILTER_SQL} AND (?5 IS NULL OR id < ?5)
+             ORDER BY id DESC LIMIT ?6"
+        ))?;
+        let (search, errors, min) = filter_params(&query.filter);
         let rows = statement.query_map(
-            params![connection_id, search, query.before, to_i64(limit as u64)],
-            |row| {
-                Ok(HistoryEntry {
-                    id: row.get(0)?,
-                    connection_id: row.get(1)?,
-                    statement: row.get(2)?,
-                    started_at: row.get(3)?,
-                    duration_ms: u64::try_from(row.get::<_, i64>(4)?).unwrap_or(0),
-                    outcome: HistoryOutcome::parse(&row.get::<_, String>(5)?),
-                    row_count: row
-                        .get::<_, Option<i64>>(6)?
-                        .map(|n| u64::try_from(n).unwrap_or(0)),
-                    truncated: row.get(7)?,
-                    error: row.get(8)?,
-                })
-            },
+            params![
+                connection_id,
+                search,
+                errors,
+                min,
+                query.before,
+                to_i64(limit as u64)
+            ],
+            entry_from_row,
         )?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Every entry the filter keeps, oldest first, for an export (task 11.17).
+    pub fn history_for_export(
+        &self,
+        connection_id: &str,
+        filter: &HistoryFilter<'_>,
+    ) -> Result<Vec<HistoryEntry>, StoreError> {
+        let mut statement = self.connection.prepare(&format!(
+            "SELECT {ENTRY_COLUMNS} FROM query_history WHERE {FILTER_SQL} ORDER BY id"
+        ))?;
+        let (search, errors, min) = filter_params(filter);
+        let rows =
+            statement.query_map(params![connection_id, search, errors, min], entry_from_row)?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
@@ -278,7 +329,10 @@ mod tests {
             .list_history(
                 &id,
                 &HistoryQuery {
-                    search: Some("Users"),
+                    filter: HistoryFilter {
+                        search: Some("Users"),
+                        ..HistoryFilter::default()
+                    },
                     limit: 10,
                     before: None,
                 },
@@ -288,7 +342,10 @@ mod tests {
             .list_history(
                 &id,
                 &HistoryQuery {
-                    search: Some("%_"),
+                    filter: HistoryFilter {
+                        search: Some("%_"),
+                        ..HistoryFilter::default()
+                    },
                     limit: 10,
                     before: None,
                 },
@@ -315,6 +372,58 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec!["SELECT 1", "select * from users"]
         );
+    }
+
+    #[test]
+    fn filters_by_duration_and_errors_and_exports_oldest_first() {
+        let (_dir, store, id) = store_with_connection();
+        let slow = NewHistoryEntry {
+            duration_ms: 900,
+            ..entry(&id, "SELECT pg_sleep(1)")
+        };
+        let failed = NewHistoryEntry {
+            outcome: HistoryOutcome::Error,
+            error: Some("relation \"users\" does not exist".into()),
+            ..entry(&id, "SELECT * FROM missing")
+        };
+        for e in [&entry(&id, "SELECT 1"), &slow, &failed] {
+            store.record_history(e, 10).unwrap();
+        }
+        let statements = |filter: HistoryFilter<'_>| -> Vec<String> {
+            store
+                .history_for_export(&id, &filter)
+                .unwrap()
+                .into_iter()
+                .map(|e| e.statement)
+                .collect()
+        };
+
+        let slow_only = HistoryFilter {
+            min_duration_ms: Some(500),
+            ..HistoryFilter::default()
+        };
+        let by_error = HistoryFilter {
+            search: Some("USERS"),
+            search_errors: true,
+            ..HistoryFilter::default()
+        };
+        let statement_only = HistoryFilter {
+            search_errors: false,
+            ..by_error
+        };
+
+        assert_eq!(statements(slow_only), vec!["SELECT pg_sleep(1)"]);
+        assert_eq!(statements(by_error), vec!["SELECT * FROM missing"]);
+        assert!(statements(statement_only).is_empty());
+        assert_eq!(
+            statements(HistoryFilter::default()),
+            vec!["SELECT 1", "SELECT pg_sleep(1)", "SELECT * FROM missing"]
+        );
+        let page = HistoryQuery {
+            filter: slow_only,
+            ..page(10)
+        };
+        assert_eq!(store.list_history(&id, &page).unwrap().len(), 1);
     }
 
     #[test]

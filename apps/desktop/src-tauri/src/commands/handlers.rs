@@ -565,6 +565,14 @@ pub async fn history_list(
 }
 
 #[tauri::command]
+pub async fn history_export(
+    state: State<'_, AppState>,
+    args: crate::ipc::HistoryExportArgs,
+) -> Result<usize, AppError> {
+    logged("history_export", commands::history_export(&state, args)).await
+}
+
+#[tauri::command]
 pub async fn history_clear(
     state: State<'_, AppState>,
     args: ConnectionIdArgs,

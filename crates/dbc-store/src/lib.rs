@@ -4,6 +4,7 @@ mod connection_order;
 mod connections;
 mod filter_presets;
 mod history;
+mod history_export;
 mod known_hosts;
 mod migrations;
 mod profile;
@@ -17,9 +18,10 @@ use std::path::Path;
 
 pub use filter_presets::{FilterPreset, FilterPresetDraft};
 pub use history::{
-    DEFAULT_HISTORY_CAP, HistoryEntry, HistoryOutcome, HistoryQuery, MAX_HISTORY_PAGE,
-    NewHistoryEntry,
+    DEFAULT_HISTORY_CAP, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryQuery,
+    MAX_HISTORY_PAGE, NewHistoryEntry,
 };
+pub use history_export::{format_timestamp, history_sql};
 pub use known_hosts::KnownHost;
 pub use profile::{
     ConnectionDraft, ConnectionProfile, SshAuthMethod, SshHostSettings, SshSettings, TlsSettings,

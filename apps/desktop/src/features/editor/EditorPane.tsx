@@ -277,6 +277,7 @@ export function EditorPane({ tabId, session, profile }: Props) {
       {showHistory && profile && (
         <HistoryPanel
           connectionId={profile.id}
+          connectionName={profile.name}
           onInsert={(statement) => {
             actions.insertText(tabId, statement);
           }}

@@ -87,6 +87,8 @@ async fn history_follows_the_history_cap() {
             search: None,
             limit: 50,
             before: None,
+            min_duration_ms: None,
+            search_errors: false,
         },
     )
     .await

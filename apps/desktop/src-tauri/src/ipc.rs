@@ -188,6 +188,31 @@ pub struct HistoryListArgs {
     #[serde(default)]
     #[ts(optional)]
     pub before: Option<i64>,
+    /// Only statements that ran at least this long (task 11.17).
+    #[serde(default)]
+    #[ts(optional, type = "number")]
+    pub min_duration_ms: Option<u64>,
+    /// The search also matches error messages.
+    #[serde(default)]
+    pub search_errors: bool,
+}
+
+/// Writes the filtered history to a `.sql` file, oldest first (task 11.17).
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryExportArgs {
+    pub connection_id: String,
+    #[serde(default)]
+    #[ts(optional)]
+    pub search: Option<String>,
+    #[serde(default)]
+    #[ts(optional, type = "number")]
+    pub min_duration_ms: Option<u64>,
+    #[serde(default)]
+    pub search_errors: bool,
+    /// The app's offset from UTC in minutes, east positive, for the timestamps.
+    pub utc_offset_minutes: i32,
+    pub path: String,
 }
 
 /// `column = value` on a table page: foreign key navigation and cell lookups.

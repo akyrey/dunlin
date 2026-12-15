@@ -52,6 +52,11 @@ export async function pickExportFile(
   return save({ filters: [filter], defaultPath: `${defaultName}.${filter.extensions[0] ?? kind}` });
 }
 
+/** Asks where to save exported query history. Resolves `null` when cancelled. */
+export async function pickHistoryExportFile(defaultName: string): Promise<string | null> {
+  return save({ filters: [EXPORT_FILTERS.insert], defaultPath: `${defaultName}.sql` });
+}
+
 const CONNECTIONS_FILTERS = [{ name: "Dunlin connections", extensions: ["json"] }];
 
 /** Asks where to save exported connections. Resolves `null` when cancelled. */

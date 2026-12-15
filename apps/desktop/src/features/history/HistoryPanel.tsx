@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Button } from "@roost/ui";
-import { type AppError, type HistoryEntry, historyClear, historyList, toAppError } from "../../ipc";
+import { Button, toast } from "@roost/ui";
+import {
+  type AppError,
+  type HistoryEntry,
+  historyClear,
+  historyExport,
+  historyList,
+  pickHistoryExportFile,
+  toAppError,
+} from "../../ipc";
 
 const PAGE = 50;
 /** A click waits this long, so a double-click opens a tab without also inserting. */
@@ -9,6 +17,8 @@ const DOUBLE_CLICK_MS = 250;
 
 type Props = {
   connectionId: string;
+  /** Names the exported file. */
+  connectionName?: string;
   /** Click: add the statement to the current editor. */
   onInsert: (statement: string) => void;
   /** Double-click: open the statement in a new tab. */
@@ -29,8 +39,18 @@ function outcomeOf(entry: HistoryEntry): string {
 }
 
 /** The connection's query history, newest first, searchable, a page at a time (task 5.12). */
-export function HistoryPanel({ connectionId, onInsert, onOpen, onClose }: Props) {
+export function HistoryPanel({
+  connectionId,
+  connectionName = "history",
+  onInsert,
+  onOpen,
+  onClose,
+}: Props) {
   const [search, setSearch] = useState("");
+  const [minDuration, setMinDuration] = useState("");
+  const [searchErrors, setSearchErrors] = useState(false);
+  // Blank or not a whole number: no minimum.
+  const minDurationMs = /^\d+$/.test(minDuration.trim()) ? Number(minDuration) : undefined;
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [more, setMore] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -51,6 +71,8 @@ export function HistoryPanel({ connectionId, onInsert, onOpen, onClose }: Props)
           search: search || undefined,
           limit: PAGE,
           before,
+          minDurationMs,
+          searchErrors,
         });
         if (id !== request.current) return;
         setEntries((current) => (before === undefined ? page : [...current, ...page]));
@@ -60,7 +82,7 @@ export function HistoryPanel({ connectionId, onInsert, onOpen, onClose }: Props)
         if (id === request.current) setError(toAppError(caught));
       }
     },
-    [connectionId, search],
+    [connectionId, search, minDurationMs, searchErrors],
   );
 
   useEffect(() => {
@@ -69,6 +91,26 @@ export function HistoryPanel({ connectionId, onInsert, onOpen, onClose }: Props)
       clearTimeout(timer);
     };
   }, [load]);
+
+  /** Writes what the filters show, oldest first, to a `.sql` file (task 11.17). */
+  const exportSql = async () => {
+    try {
+      const path = await pickHistoryExportFile(`${connectionName} history`);
+      if (!path) return;
+      const written = await historyExport({
+        connectionId,
+        search: search || undefined,
+        minDurationMs,
+        searchErrors,
+        // getTimezoneOffset is west-positive; the backend wants east-positive.
+        utcOffsetMinutes: -new Date().getTimezoneOffset(),
+        path,
+      });
+      toast.success(`Exported ${String(written)} ${written === 1 ? "statement" : "statements"}`);
+    } catch (caught) {
+      setError(toAppError(caught));
+    }
+  };
 
   const clear = async () => {
     try {
@@ -108,6 +150,36 @@ export function HistoryPanel({ connectionId, onInsert, onOpen, onClose }: Props)
           onClick={onClose}
         >
           ×
+        </Button>
+      </div>
+      <div className="flex items-center gap-2 border-b border-zinc-800 px-2 py-1 text-xs text-zinc-400">
+        <label className="flex items-center gap-1">
+          At least
+          <input
+            className="input w-16 py-0 text-xs"
+            inputMode="numeric"
+            aria-label="Minimum duration in milliseconds"
+            placeholder="0"
+            value={minDuration}
+            onChange={(e) => {
+              setMinDuration(e.target.value);
+            }}
+          />
+          ms
+        </label>
+        <label className="flex items-center gap-1">
+          <input
+            type="checkbox"
+            checked={searchErrors}
+            onChange={(e) => {
+              setSearchErrors(e.target.checked);
+            }}
+          />
+          Search errors
+        </label>
+        <span className="flex-1" />
+        <Button variant="ghost" className="px-1 text-xs" onClick={() => void exportSql()}>
+          Export…
         </Button>
       </div>
       {error && (

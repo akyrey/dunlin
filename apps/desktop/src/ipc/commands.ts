@@ -1,5 +1,6 @@
 /** One thin typed wrapper per backend command (docs/IPC.md). */
 import type {
+  HistoryExportArgs,
   SavedQueryVersion,
   Snippet,
   SnippetDraft,
@@ -223,6 +224,10 @@ export const schemaRefresh = (sessionId: string): Promise<void> =>
 
 export const historyList = (args: HistoryListArgs): Promise<HistoryEntry[]> =>
   call("history_list", args);
+
+/** Writes the filtered history to `path`; resolves with how many statements were written. */
+export const historyExport = (args: HistoryExportArgs): Promise<number> =>
+  call("history_export", args);
 
 export const historyClear = (connectionId: string): Promise<void> =>
   call("history_clear", { connectionId });

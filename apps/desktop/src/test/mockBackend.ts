@@ -995,7 +995,13 @@ export function createMockBackend() {
       const search = args.search?.toLowerCase();
       return history
         .filter((e) => e.connectionId === args.connectionId)
-        .filter((e) => !search || e.statement.toLowerCase().includes(search))
+        .filter(
+          (e) =>
+            !search ||
+            e.statement.toLowerCase().includes(search) ||
+            (args.searchErrors && (e.error ?? "").toLowerCase().includes(search)),
+        )
+        .filter((e) => args.minDurationMs === undefined || e.durationMs >= args.minDurationMs)
         .filter((e) => args.before === undefined || e.id < args.before)
         .reverse()
         .slice(0, args.limit);

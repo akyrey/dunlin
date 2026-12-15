@@ -33,7 +33,7 @@ fn check_format(format: &ExportFormat) -> Result<(), AppError> {
         .map_or(Ok(()), |problem| Err(AppError::invalid(problem)))
 }
 
-fn destination(path: &str) -> Result<(PathBuf, PathBuf), AppError> {
+pub(super) fn destination(path: &str) -> Result<(PathBuf, PathBuf), AppError> {
     let path = PathBuf::from(path);
     if !path.is_absolute() || path.file_name().is_none() {
         return Err(AppError::invalid("Choose where to save the export"));
@@ -48,7 +48,7 @@ fn destination(path: &str) -> Result<(PathBuf, PathBuf), AppError> {
     Ok((path, PathBuf::from(partial)))
 }
 
-fn io_error(error: &std::io::Error) -> AppError {
+pub(super) fn io_error(error: &std::io::Error) -> AppError {
     AppError::new("export", format!("Cannot write the export file: {error}"))
 }
 

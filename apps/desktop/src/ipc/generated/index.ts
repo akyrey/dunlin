@@ -43,6 +43,7 @@ export type * from "./FilterPresetSaveArgs";
 export type * from "./ForeignKey";
 export type * from "./HintKind";
 export type * from "./HistoryEntry";
+export type * from "./HistoryExportArgs";
 export type * from "./HistoryListArgs";
 export type * from "./HistoryOutcome";
 export type * from "./ImportColumn";

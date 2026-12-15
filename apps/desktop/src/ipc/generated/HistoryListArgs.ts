@@ -4,4 +4,12 @@ export type HistoryListArgs = { connectionId: string, search?: string, limit: nu
 /**
  * The id of the last entry of the previous page.
  */
-before?: number, };
+before?: number, 
+/**
+ * Only statements that ran at least this long (task 11.17).
+ */
+minDurationMs?: number, 
+/**
+ * The search also matches error messages.
+ */
+searchErrors: boolean, };
