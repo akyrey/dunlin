@@ -107,5 +107,6 @@ pub fn draft(path: &Path) -> ConnectionDraft {
         ssh: None,
         always_preview: false,
         folder: None,
+        query_timeout_secs: None,
     }
 }

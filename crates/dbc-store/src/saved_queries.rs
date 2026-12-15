@@ -154,6 +154,7 @@ mod tests {
                 ssh: None,
                 always_preview: false,
                 folder: None,
+                query_timeout_secs: None,
             })
             .unwrap();
         (dir, store, profile.id)

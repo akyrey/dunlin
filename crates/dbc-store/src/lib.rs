@@ -16,6 +16,7 @@ mod snippets;
 
 use std::path::Path;
 
+pub use connections::MAX_QUERY_TIMEOUT_SECS;
 pub use filter_presets::{FilterPreset, FilterPresetDraft};
 pub use history::{
     DEFAULT_HISTORY_CAP, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryQuery,

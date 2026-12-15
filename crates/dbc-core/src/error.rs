@@ -11,6 +11,8 @@ pub enum DbErrorCode {
     Tls,
     Timeout,
     Cancelled,
+    /// The session cancelled the statement because the connection's query timeout expired.
+    QueryTimedOut,
     Syntax,
     Constraint,
     Permission,
@@ -35,6 +37,7 @@ impl DbErrorCode {
             Self::Tls => "tls",
             Self::Timeout => "timeout",
             Self::Cancelled => "cancelled",
+            Self::QueryTimedOut => "query_timed_out",
             Self::Syntax => "syntax",
             Self::Constraint => "constraint",
             Self::Permission => "permission",

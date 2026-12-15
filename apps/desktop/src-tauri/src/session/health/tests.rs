@@ -96,6 +96,7 @@ async fn open(driver: Arc<Flaky>) -> (SessionManager, Arc<Session>) {
             driver,
             ConnectionConfig::file("/tmp/x.db", false),
             None,
+            None,
         )
         .await
         .unwrap();

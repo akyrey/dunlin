@@ -102,6 +102,8 @@ const MIGRATIONS: &[&str] = &[
         saved_at INTEGER NOT NULL
      );
      CREATE INDEX saved_query_versions_by_query ON saved_query_versions (query_id, id);",
+    // 12: per-connection query timeout (task 11.19).
+    "ALTER TABLE connections ADD COLUMN query_timeout_secs INTEGER;",
 ];
 
 pub(crate) fn latest_version() -> u32 {

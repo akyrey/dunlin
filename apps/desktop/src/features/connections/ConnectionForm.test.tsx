@@ -93,6 +93,39 @@ describe("ConnectionForm with a file database", () => {
   });
 });
 
+describe("ConnectionForm advanced settings", () => {
+  it("saves a query timeout typed under Advanced", async () => {
+    const onSave = renderForm(draftFromProfile(sqliteProfile()));
+
+    await userEvent.click(screen.getByText("Advanced"));
+    await userEvent.type(screen.getByLabelText("Query timeout in seconds"), "30");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(savedDraft(onSave)?.queryTimeoutSecs).toBe(30);
+  });
+
+  it("saves no timeout when the field is cleared", async () => {
+    const onSave = renderForm({ ...draftFromProfile(sqliteProfile()), queryTimeoutSecs: 5 });
+
+    await userEvent.clear(screen.getByLabelText("Query timeout in seconds"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(savedDraft(onSave)?.queryTimeoutSecs).toBeNull();
+  });
+
+  it("refuses a timeout outside 1 to 86400 seconds", async () => {
+    renderForm({ ...draftFromProfile(sqliteProfile()), queryTimeoutSecs: 5 });
+
+    const timeout = screen.getByLabelText("Query timeout in seconds");
+    expect(timeout).toHaveValue(5);
+    await userEvent.clear(timeout);
+    await userEvent.type(timeout, "0");
+
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByText(/whole number from 1 to 86400/)).toBeInTheDocument();
+  });
+});
+
 describe("ConnectionForm with a network database", () => {
   it("switches to the chosen driver with its default port and TLS mode", async () => {
     renderForm(emptyDraft(sqliteDriver));

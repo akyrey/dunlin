@@ -98,6 +98,7 @@ export function sqliteProfile(overrides: Partial<ConnectionProfile> = {}): Conne
     savedSecrets: [],
     alwaysPreview: false,
     folder: null,
+    queryTimeoutSecs: null,
     ...overrides,
   };
 }

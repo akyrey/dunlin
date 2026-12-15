@@ -91,6 +91,7 @@ async fn session() -> (Arc<Session>, Arc<Mutex<Vec<String>>>, Arc<Mutex<bool>>) 
             Arc::new(driver),
             ConnectionConfig::file("/x.db", false),
             None,
+            None,
         )
         .await
         .unwrap();

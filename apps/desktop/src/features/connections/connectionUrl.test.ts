@@ -117,6 +117,7 @@ const profile = (patch: Partial<ConnectionProfile>): ConnectionProfile => ({
   savedSecrets: ["db_password"],
   alwaysPreview: false,
   folder: null,
+  queryTimeoutSecs: null,
   ...patch,
 });
 

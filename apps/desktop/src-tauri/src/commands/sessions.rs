@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use dbc_store::ConnectionDraft;
 
 use crate::connect::{self, connect_error};
@@ -26,6 +28,9 @@ pub async fn session_open(
         &ConnectionSecrets::default(),
     )
     .await?;
+    let query_timeout = saved
+        .query_timeout_secs
+        .map(|secs| Duration::from_secs(u64::from(secs)));
     let draft = ConnectionDraft::from(saved);
     let prepared = connect::prepare(state, &draft, &driver.info(), &secrets).await?;
     let session = state
@@ -35,6 +40,7 @@ pub async fn session_open(
             driver,
             prepared.config,
             prepared.tunnel,
+            query_timeout,
         )
         .await
         .map_err(connect_error)?;

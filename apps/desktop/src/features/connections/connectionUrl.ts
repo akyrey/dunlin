@@ -225,6 +225,7 @@ export function draftFromUrl(
           readOnly: current.readOnly,
           alwaysPreview: current.alwaysPreview,
           folder: current.folder,
+          queryTimeoutSecs: current.queryTimeoutSecs,
         };
   if (driver.endpoint === "file") {
     return { ok: true, draft: { ...base, filePath: url.filePath }, tlsSet: false, password: null };

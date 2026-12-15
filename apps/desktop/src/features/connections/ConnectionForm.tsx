@@ -25,6 +25,7 @@ import {
   secretsFor,
 } from "./draft";
 import { Field } from "./fields/Field";
+import { AdvancedFields } from "./fields/AdvancedFields";
 import { FileFields } from "./fields/FileFields";
 import { NetworkFields } from "./fields/NetworkFields";
 import { PasswordField } from "./fields/PasswordField";
@@ -87,6 +88,7 @@ export function ConnectionForm(props: Props) {
       readOnly: draft.readOnly,
       alwaysPreview: draft.alwaysPreview,
       folder: draft.folder,
+      queryTimeoutSecs: draft.queryTimeoutSecs,
     });
     setTlsTouched(false);
     setTest({ status: "idle" });
@@ -294,6 +296,12 @@ export function ConnectionForm(props: Props) {
             />
           </label>
         </div>
+        <AdvancedFields
+          queryTimeoutSecs={draft.queryTimeoutSecs}
+          onChange={(queryTimeoutSecs) => {
+            change({ queryTimeoutSecs });
+          }}
+        />
         <Feedback problems={problems} test={test} saveError={saveError} />
       </div>
       {failedHostKey && test.status === "failed" && (

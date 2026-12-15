@@ -29,6 +29,7 @@ fn sqlite_draft(name: &str) -> ConnectionDraft {
         ssh: None,
         always_preview: false,
         folder: None,
+        query_timeout_secs: None,
     }
 }
 
@@ -170,6 +171,7 @@ fn an_older_store_lists_its_connections_by_name_after_the_upgrade() {
          DROP TABLE filter_presets;
          ALTER TABLE connections DROP COLUMN folder;
          ALTER TABLE connections DROP COLUMN position;
+         ALTER TABLE connections DROP COLUMN query_timeout_secs;
          PRAGMA user_version = 7;",
     )
     .unwrap();
@@ -548,4 +550,34 @@ fn always_preview_is_saved_and_updated() {
 
     assert!(saved.always_preview);
     assert!(!updated.always_preview);
+}
+
+#[test]
+fn query_timeout_is_saved_and_bounded() {
+    let (_dir, path) = temp_path();
+    let store = Store::open(&path).unwrap();
+    let with = |secs: u32| ConnectionDraft {
+        query_timeout_secs: Some(secs),
+        ..sqlite_draft("timed")
+    };
+
+    let saved = store.save_connection(with(30)).unwrap();
+    let longest = store.save_connection(with(MAX_QUERY_TIMEOUT_SECS)).unwrap();
+    let zero = store.save_connection(with(0));
+    let too_long = store.save_connection(with(MAX_QUERY_TIMEOUT_SECS + 1));
+
+    assert_eq!(
+        store.get_connection(&saved.id).unwrap().query_timeout_secs,
+        Some(30)
+    );
+    assert_eq!(longest.query_timeout_secs, Some(MAX_QUERY_TIMEOUT_SECS));
+    assert!(matches!(zero, Err(StoreError::Invalid(_))));
+    assert!(matches!(too_long, Err(StoreError::Invalid(_))));
+    assert_eq!(
+        store
+            .save_connection(sqlite_draft("plain"))
+            .unwrap()
+            .query_timeout_secs,
+        None
+    );
 }

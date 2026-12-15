@@ -38,6 +38,7 @@ const draft: ConnectionDraft = {
   ssh: null,
   alwaysPreview: false,
   folder: null,
+  queryTimeoutSecs: null,
 };
 
 const ns = { catalog: null, schema: "main" };

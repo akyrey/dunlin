@@ -11,6 +11,8 @@ import type {
 
 export const DEFAULT_COLOR = "#3b82f6";
 export const DEFAULT_SSH_PORT = 22;
+/** One day, as the backend allows (`MAX_QUERY_TIMEOUT_SECS`). */
+export const MAX_QUERY_TIMEOUT_SECS = 86_400;
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
@@ -58,6 +60,7 @@ export function emptyDraft(driver: DriverInfo): ConnectionDraft {
     ssh: null,
     alwaysPreview: false,
     folder: null,
+    queryTimeoutSecs: null,
   };
 }
 
@@ -79,6 +82,7 @@ export function draftFromProfile(profile: ConnectionProfile): ConnectionDraft {
     readOnly: profile.readOnly,
     alwaysPreview: profile.alwaysPreview,
     folder: profile.folder,
+    queryTimeoutSecs: profile.queryTimeoutSecs,
     host: profile.host,
     port: profile.port,
     database: profile.database,
@@ -150,6 +154,13 @@ export function draftProblems(draft: ConnectionDraft, driver: DriverInfo): strin
   if (driver.endpoint === "tcp" && !draft.host?.trim()) problems.push("Enter a host");
   if (Boolean(draft.tls.certFile) !== Boolean(draft.tls.keyFile)) {
     problems.push("A client certificate needs both a certificate and a key file");
+  }
+  const timeout = draft.queryTimeoutSecs;
+  if (
+    timeout !== null &&
+    (!Number.isInteger(timeout) || timeout < 1 || timeout > MAX_QUERY_TIMEOUT_SECS)
+  ) {
+    problems.push(`The query timeout must be a whole number from 1 to ${MAX_QUERY_TIMEOUT_SECS}`);
   }
   if (draft.ssh) {
     problems.push(...sshHostProblems(draft.ssh.server, "SSH"));

@@ -27,4 +27,8 @@ alwaysPreview: boolean,
 /**
  * The sidebar folder the connection is listed in; `None` for the top level.
  */
-folder: string | null, };
+folder: string | null, 
+/**
+ * Cancel an editor run or a table page still running after this many seconds.
+ */
+queryTimeoutSecs: number | null, };

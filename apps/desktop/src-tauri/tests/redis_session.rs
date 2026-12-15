@@ -32,6 +32,7 @@ async fn open(fixture: &Fixture, port: u16, read_only: bool) -> SessionInfo {
         ssh: None,
         always_preview: false,
         folder: None,
+        query_timeout_secs: None,
     };
     let saved = commands::connection_save(
         &fixture.state,

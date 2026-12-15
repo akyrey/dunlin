@@ -10,21 +10,24 @@ use crate::secrets::SecretKind;
 use crate::{Store, StoreError};
 
 pub(crate) const MAX_NAME_LENGTH: usize = 200;
+/// One day: the longest query timeout a profile may set.
+pub const MAX_QUERY_TIMEOUT_SECS: u32 = 86_400;
 const COLUMNS: &str = "id, name, driver, color, read_only, host, port, database, username, \
     file_path, options, tls_mode, tls_ca_file, tls_cert_file, tls_key_file, ssh, saved_secrets, \
-    always_preview, folder";
+    always_preview, folder, query_timeout_secs";
 
-/// Both statements take the same 19 parameters, in `save_connection`'s order. A new
+/// Both statements take the same 20 parameters, in `save_connection`'s order. A new
 /// connection goes to the end of the list.
 const INSERT_SQL: &str = "INSERT INTO connections (id, name, driver, color, read_only, host, port,
        database, username, file_path, options, created_at, updated_at,
-       tls_mode, tls_ca_file, tls_cert_file, tls_key_file, ssh, always_preview, folder, position)
+       tls_mode, tls_ca_file, tls_cert_file, tls_key_file, ssh, always_preview, folder, query_timeout_secs, position)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, ?13, ?14, ?15, ?16, ?17, ?18,
-       ?19, (SELECT COALESCE(MAX(position), -1) + 1 FROM connections))";
+       ?19, ?20, (SELECT COALESCE(MAX(position), -1) + 1 FROM connections))";
 const UPDATE_SQL: &str = "UPDATE connections SET name = ?2, driver = ?3, color = ?4,
        read_only = ?5, host = ?6, port = ?7, database = ?8, username = ?9, file_path = ?10,
        options = ?11, updated_at = ?12, tls_mode = ?13, tls_ca_file = ?14, tls_cert_file = ?15,
-       tls_key_file = ?16, ssh = ?17, always_preview = ?18, folder = ?19
+       tls_key_file = ?16, ssh = ?17, always_preview = ?18, folder = ?19,
+       query_timeout_secs = ?20
      WHERE id = ?1";
 
 impl Store {
@@ -74,7 +77,8 @@ impl Store {
                 draft.tls.key_file,
                 ssh,
                 draft.always_preview,
-                draft.folder
+                draft.folder,
+                draft.query_timeout_secs
             ],
         )?;
         if changed == 0 {
@@ -147,6 +151,13 @@ fn validate(draft: ConnectionDraft) -> Result<ConnectionDraft, StoreError> {
         if let Some(jump) = &ssh.jump {
             validate_ssh_host(jump, "Jump host")?;
         }
+    }
+    if let Some(secs) = draft.query_timeout_secs
+        && !(1..=MAX_QUERY_TIMEOUT_SECS).contains(&secs)
+    {
+        return Err(invalid(format!(
+            "The query timeout must be between 1 and {MAX_QUERY_TIMEOUT_SECS} seconds"
+        )));
     }
     let folder = validate_folder(draft.folder)?;
     Ok(ConnectionDraft {
@@ -243,6 +254,7 @@ fn read_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredRow> {
         saved_secrets: Vec::new(),
         always_preview: row.get(17)?,
         folder: row.get(18)?,
+        query_timeout_secs: row.get(19)?,
     };
     Ok(StoredRow {
         profile,

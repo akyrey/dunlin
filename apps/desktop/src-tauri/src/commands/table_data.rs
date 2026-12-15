@@ -89,7 +89,7 @@ pub async fn table_page(state: &AppState, args: TablePageArgs) -> Result<TablePa
     let started = Instant::now();
     let dialect = std::sync::Arc::clone(&session.dialect);
     let result = session
-        .on_tab(&args.view_id, |connection| async move {
+        .on_tab_timed(&args.view_id, |connection| async move {
             data::fetch_page(connection.as_ref(), dialect.as_ref(), &info, &request).await
         })
         .await;
@@ -133,7 +133,7 @@ pub async fn table_count(state: &AppState, args: TableCountArgs) -> Result<RowCo
     let filter = args.filter;
     let exact = args.exact;
     let result = session
-        .on_tab(&args.view_id, |connection| async move {
+        .on_tab_timed(&args.view_id, |connection| async move {
             data::count_rows(
                 connection.as_ref(),
                 dialect.as_ref(),

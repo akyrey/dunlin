@@ -19,7 +19,8 @@ The frontend talks to the backend only through Tauri commands. This document is 
 
 ```ts
 type AppError = {
-  code: string;        // stable, snake_case: "auth", "syntax", "cancelled", "connection_lost",
+  code: string;        // stable, snake_case: "auth", "syntax", "cancelled", "query_timed_out",
+                       // "connection_lost",
                        // "tunnel_lost", "ssh_host_key_unknown", "ssh_host_key_changed",
                        // "read_only", "confirmation_required", "row_count_mismatch", "not_found",
                        // "invalid_argument", "unsupported", "store_too_new", "update_failed",

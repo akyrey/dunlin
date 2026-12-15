@@ -33,6 +33,8 @@ pub struct ConnectionProfile {
     pub always_preview: bool,
     /// The sidebar folder the connection is listed in; `None` for the top level.
     pub folder: Option<String>,
+    /// Cancel an editor run or a table page still running after this many seconds.
+    pub query_timeout_secs: Option<u32>,
 }
 
 impl ConnectionProfile {
@@ -109,6 +111,9 @@ pub struct ConnectionDraft {
     pub always_preview: bool,
     #[serde(default)]
     pub folder: Option<String>,
+    /// 1 to `MAX_QUERY_TIMEOUT_SECS`; `None` means no timeout.
+    #[serde(default)]
+    pub query_timeout_secs: Option<u32>,
 }
 
 impl From<ConnectionProfile> for ConnectionDraft {
@@ -129,6 +134,7 @@ impl From<ConnectionProfile> for ConnectionDraft {
             ssh: profile.ssh,
             always_preview: profile.always_preview,
             folder: profile.folder,
+            query_timeout_secs: profile.query_timeout_secs,
         }
     }
 }

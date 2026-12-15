@@ -3,6 +3,7 @@
 mod health;
 mod kv;
 mod schema;
+mod timeout;
 mod transaction;
 
 pub use health::{Health, PING_INTERVAL};
@@ -10,6 +11,7 @@ pub use transaction::TransactionState;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use std::time::Duration;
 
 use dbc_core::dialect::Dialect;
 use dbc_core::driver::{Capabilities, Connection, ConnectionConfig, Driver, DriverKind};
@@ -47,6 +49,8 @@ pub struct Session {
     transactions: transaction::Transactions,
     /// The database each tab chose (D-046), applied again when its connection is reopened.
     tab_namespaces: std::sync::Mutex<HashMap<String, NamespaceRef>>,
+    /// The connection's query timeout (task 11.19); `None` lets statements run until they end.
+    query_timeout: Option<Duration>,
 }
 
 /// Removes a tab from the running set when the statement finishes, however it finishes.
@@ -72,7 +76,7 @@ impl Session {
         sql: &str,
         options: &ExecuteOptions,
     ) -> Result<StatementOutcome, DbError> {
-        self.on_tab(tab_id, |connection| async move {
+        self.on_tab_timed(tab_id, |connection| async move {
             connection.execute(sql, options).await
         })
         .await
@@ -418,6 +422,7 @@ impl SessionManager {
         driver: Arc<dyn Driver>,
         config: ConnectionConfig,
         tunnel: Option<Tunnel>,
+        query_timeout: Option<Duration>,
     ) -> Result<Arc<Session>, DbError> {
         let metadata = match driver.connect(&config).await {
             Ok(metadata) => metadata,
@@ -443,6 +448,7 @@ impl SessionManager {
             tunnel: std::sync::Mutex::new(tunnel),
             transactions: std::sync::Mutex::new(HashMap::new()),
             tab_namespaces: std::sync::Mutex::new(HashMap::new()),
+            query_timeout,
         });
         self.sessions
             .write()
