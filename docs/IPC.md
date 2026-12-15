@@ -89,7 +89,8 @@ Errors from `session_open` and `connection_test` carry `detail.stage`: `ssh_conn
 | `schema_edit_apply` | `{ sessionId, edit, confirmed? }` | `SchemaEditResult` (statements); `confirmation_required` for a destructive plan without `confirmed`; on failure `detail.statement` (index or `null`) and `detail.applied` | 9 |
 | `saved_query_list` | none | `SavedQuery[]` (every connection's and the global ones) | 8 |
 | `saved_query_save` | `{ query: { id?, connectionId?, name, sql } }` | `SavedQuery`; `connectionId` absent means every connection | 8 |
-| `saved_query_delete` | `{ id }` | none | 8 |
+| `saved_query_delete` | `{ id }` | none; the query's versions go with it | 8 |
+| `saved_query_versions` | `{ id }` | `SavedQueryVersion[]` (id, queryId, sql, savedAt), newest first; a version is kept each time a save changes the SQL, at most 50 | 11 |
 | `snippet_list` | none | `Snippet[]` by prefix (every connection's and the global ones) | 11 |
 | `snippet_save` | `{ snippet: { id?, connectionId?, name, prefix, body } }` | `Snippet`; `invalid_argument` for an empty name or body, a prefix that is not one word of at most 50 characters, or a body over 64 KiB; `not_found` for an unknown id or connection | 11 |
 | `snippet_delete` | `{ id }` | none; `not_found` if absent | 11 |

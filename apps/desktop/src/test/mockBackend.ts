@@ -20,6 +20,7 @@ import type {
   OperationArg,
   SavedQuery,
   SavedQueryDraft,
+  SavedQueryVersion,
   FilterPreset,
   FilterPresetDraft,
   Snippet,
@@ -587,6 +588,7 @@ export function createMockBackend() {
   const sleeping = new Map<string, () => void>();
   const knownHosts: KnownHost[] = [];
   const savedQueries: SavedQuery[] = [];
+  const versions: SavedQueryVersion[] = [];
   const presets: FilterPreset[] = [];
   const snippets: Snippet[] = [];
   /** Paths exports were written to. */
@@ -1034,10 +1036,20 @@ export function createMockBackend() {
         updatedAt: Date.now(),
       };
       const index = savedQueries.findIndex((q) => q.id === saved.id);
+      const previous = savedQueries[index];
+      if (previous && previous.sql !== saved.sql) {
+        versions.push({
+          id: versions.length + 1,
+          queryId: previous.id,
+          sql: previous.sql,
+          savedAt: previous.updatedAt,
+        });
+      }
       if (index >= 0) savedQueries.splice(index, 1, saved);
       else savedQueries.push(saved);
       return saved;
     },
+    saved_query_versions: (a) => versions.filter((v) => v.queryId === a.id).reverse(),
     saved_query_delete: (a) => {
       const index = savedQueries.findIndex((q) => q.id === a.id);
       if (index < 0) return reject("not_found", "The saved query was not found");

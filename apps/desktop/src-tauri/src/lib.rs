@@ -111,6 +111,7 @@ pub fn run() -> Result<(), tauri::Error> {
             handlers::saved_query_list,
             handlers::saved_query_save,
             handlers::saved_query_delete,
+            handlers::saved_query_versions,
             handlers::filter_preset_list,
             handlers::filter_preset_save,
             handlers::filter_preset_delete,

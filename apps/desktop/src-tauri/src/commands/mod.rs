@@ -36,7 +36,9 @@ pub use queries::{
     MAX_ROW_LIMIT, query_cancel, query_execute, sql_split, transaction_finish,
     transaction_mode_set, transaction_status,
 };
-pub use saved_queries::{saved_query_delete, saved_query_list, saved_query_save};
+pub use saved_queries::{
+    saved_query_delete, saved_query_list, saved_query_save, saved_query_versions,
+};
 pub use schema::{
     schema_completion, schema_namespaces, schema_objects, schema_refresh, schema_snippets,
     schema_table, schema_table_ddl, schema_table_stats, session_query_stats,

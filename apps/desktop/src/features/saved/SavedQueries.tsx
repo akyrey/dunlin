@@ -4,6 +4,7 @@ import { ConfirmDialog } from "@roost/ui";
 import { type SavedQuery, toAppError } from "../../ipc";
 import { openSavedQuery } from "./openSaved";
 import { queriesFor, useSavedQueries } from "./savedQueriesStore";
+import { VersionsDialog } from "./VersionsDialog";
 
 type Props = { activeConnectionId: string | null };
 
@@ -12,12 +13,13 @@ export function SavedQueries({ activeConnectionId }: Props) {
   const { queries, error: loadError } = useSavedQueries();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<SavedQuery | null>(null);
+  const [versionsOf, setVersionsOf] = useState<SavedQuery | null>(null);
   const [error, setError] = useState<string | null>(null);
   const shown = queriesFor(queries, activeConnectionId);
 
-  const open = async (query: SavedQuery) => {
+  const open = async (query: SavedQuery, text?: string) => {
     setError(null);
-    setError(await openSavedQuery(query, activeConnectionId));
+    setError(await openSavedQuery(query, activeConnectionId, text));
   };
 
   const rename = async (query: SavedQuery, name: string) => {
@@ -87,6 +89,16 @@ export function SavedQueries({ activeConnectionId }: Props) {
               </button>
               <button
                 type="button"
+                aria-label={`Versions of ${query.name}`}
+                className="text-zinc-400 hover:text-zinc-100"
+                onClick={() => {
+                  setVersionsOf(query);
+                }}
+              >
+                Versions
+              </button>
+              <button
+                type="button"
                 aria-label={`Delete ${query.name}`}
                 className="text-zinc-400 hover:text-rose-300"
                 onClick={() => {
@@ -99,10 +111,23 @@ export function SavedQueries({ activeConnectionId }: Props) {
           </li>
         ))}
       </ul>
+      {versionsOf && (
+        <VersionsDialog
+          query={versionsOf}
+          onClose={() => {
+            setVersionsOf(null);
+          }}
+          onRestore={(sql) => {
+            const query = versionsOf;
+            setVersionsOf(null);
+            void open(query, sql);
+          }}
+        />
+      )}
       {deleting && (
         <ConfirmDialog
           title="Delete saved query?"
-          message={`"${deleting.name}" will be removed. Open tabs keep their SQL.`}
+          message={`"${deleting.name}" and its versions will be removed. Open tabs keep their SQL.`}
           confirmLabel="Delete"
           onConfirm={() => {
             const query = deleting;

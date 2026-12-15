@@ -83,6 +83,7 @@ fn export_all(dir: &Path) {
     ExportProgress::export_all(&config).unwrap();
     ExportDone::export_all(&config).unwrap();
     SavedQuery::export_all(&config).unwrap();
+    dbc_store::SavedQueryVersion::export_all(&config).unwrap();
     dbc_store::FilterPreset::export_all(&config).unwrap();
     dbc_store::Snippet::export_all(&config).unwrap();
     Settings::export_all(&config).unwrap();

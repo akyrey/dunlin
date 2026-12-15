@@ -98,6 +98,8 @@ type EditorState = {
   setText: (tabId: string, text: string) => void;
   /** Adds text after what the tab holds (e.g. a statement from history). */
   insertText: (tabId: string, text: string) => void;
+  /** Replaces the tab's text from outside the editor (e.g. restoring a version). */
+  replaceText: (tabId: string, text: string) => void;
   rename: (tabId: string, title: string) => void;
   /** The tab now belongs to a saved query (and takes its name). */
   linkSaved: (tabId: string, savedQueryId: string, title: string) => void;
@@ -425,6 +427,11 @@ export const useEditor = create<EditorState>()((set, get) => {
         text: tab.text.trim() === "" ? text : `${tab.text.trimEnd()}\n\n${text}`,
         revision: tab.revision + 1,
       }));
+    },
+
+    replaceText: (tabId, text) => {
+      // A new revision remounts the editor with the text.
+      update(tabId, (tab) => ({ text, revision: tab.revision + 1 }));
     },
 
     rename: (tabId, title) => {

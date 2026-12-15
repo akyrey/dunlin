@@ -87,3 +87,22 @@ async fn a_query_needs_a_name_and_an_existing_connection() {
     assert_eq!(orphan.code, "not_found");
     assert_eq!(missing.code, "not_found");
 }
+
+#[tokio::test]
+async fn saving_new_sql_keeps_the_old_text_as_a_version() {
+    let fixture = Fixture::new();
+    let saved = commands::saved_query_save(&fixture.state, save(None, "first", None))
+        .await
+        .unwrap();
+
+    commands::saved_query_save(&fixture.state, save(None, "second", Some(saved.id.clone())))
+        .await
+        .unwrap();
+    let versions =
+        commands::saved_query_versions(&fixture.state, SavedQueryIdArgs { id: saved.id })
+            .await
+            .unwrap();
+
+    assert_eq!(versions.len(), 1);
+    assert_eq!(versions[0].sql, "SELECT 'first'");
+}

@@ -70,6 +70,39 @@ describe("saved queries", () => {
     expect(screen.getAllByRole("tab", { name: "Everyone" })).toHaveLength(1);
   });
 
+  it("keeps the old SQL as a version and restores it into the tab", async () => {
+    render(<App />);
+    await openPeople();
+    const tabId = Object.keys(useEditor.getState().tabs)[0] ?? "";
+    useEditor.getState().setText(tabId, "SELECT 1");
+    await userEvent.click(screen.getByRole("button", { name: "Save as…" }));
+    const dialog = screen.getByRole("dialog", { name: "Save query" });
+    await userEvent.clear(within(dialog).getByLabelText("Name"));
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Numbers");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await within(list()).findByRole("button", { name: /^Numbers/ });
+    useEditor.getState().setText(tabId, "SELECT 2");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(useSavedQueries.getState().queries[0]?.sql).toBe("SELECT 2");
+    });
+
+    await userEvent.click(within(list()).getByRole("button", { name: "Versions of Numbers" }));
+    const versions = await screen.findByRole("dialog", { name: "Versions of Numbers" });
+    expect(await within(versions).findByRole("button", { pressed: true })).toHaveTextContent(
+      "SELECT 1",
+    );
+    expect(within(versions).getByLabelText("This version")).toHaveTextContent("SELECT 1");
+    expect(within(versions).getByLabelText("Current")).toHaveTextContent("SELECT 2");
+    await userEvent.click(within(versions).getByRole("button", { name: "Restore" }));
+
+    await waitFor(() => {
+      expect(useEditor.getState().tabs[tabId]?.text).toBe("SELECT 1");
+    });
+    expect(useSavedQueries.getState().queries[0]?.sql).toBe("SELECT 2");
+    expect(screen.getAllByRole("tab", { name: "Numbers" })).toHaveLength(1);
+  });
+
   it("opens a saved query in a new tab, renames and deletes it", async () => {
     render(<App />);
     await openPeople();

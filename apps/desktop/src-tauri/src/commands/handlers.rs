@@ -659,3 +659,15 @@ pub async fn snippet_delete(
 ) -> Result<(), AppError> {
     logged("snippet_delete", commands::snippet_delete(&state, args)).await
 }
+
+#[tauri::command]
+pub async fn saved_query_versions(
+    state: State<'_, AppState>,
+    args: SavedQueryIdArgs,
+) -> Result<Vec<dbc_store::SavedQueryVersion>, AppError> {
+    logged(
+        "saved_query_versions",
+        commands::saved_query_versions(&state, args),
+    )
+    .await
+}

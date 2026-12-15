@@ -8,6 +8,7 @@ mod known_hosts;
 mod migrations;
 mod profile;
 mod saved_queries;
+mod saved_query_versions;
 mod secrets;
 mod settings;
 mod snippets;
@@ -24,6 +25,7 @@ pub use profile::{
     ConnectionDraft, ConnectionProfile, SshAuthMethod, SshHostSettings, SshSettings, TlsSettings,
 };
 pub use saved_queries::{SavedQuery, SavedQueryDraft};
+pub use saved_query_versions::{MAX_SAVED_QUERY_VERSIONS, SavedQueryVersion};
 pub use secrets::{
     KEYCHAIN_SERVICE, KeychainSecretStore, MemorySecretStore, SecretKind, SecretStore,
 };

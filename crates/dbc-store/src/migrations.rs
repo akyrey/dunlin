@@ -94,6 +94,14 @@ const MIGRATIONS: &[&str] = &[
         body          TEXT NOT NULL,
         updated_at    INTEGER NOT NULL
      );",
+    // 11: earlier texts of saved queries, deleted with the query (task 11.16).
+    "CREATE TABLE saved_query_versions (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        query_id TEXT NOT NULL REFERENCES saved_queries (id) ON DELETE CASCADE,
+        sql      TEXT NOT NULL,
+        saved_at INTEGER NOT NULL
+     );
+     CREATE INDEX saved_query_versions_by_query ON saved_query_versions (query_id, id);",
 ];
 
 pub(crate) fn latest_version() -> u32 {

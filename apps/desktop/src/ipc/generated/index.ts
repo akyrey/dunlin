@@ -86,6 +86,7 @@ export type * from "./SavedQuery";
 export type * from "./SavedQueryDraft";
 export type * from "./SavedQueryIdArgs";
 export type * from "./SavedQuerySaveArgs";
+export type * from "./SavedQueryVersion";
 export type * from "./ScanPage";
 export type * from "./SchemaChange";
 export type * from "./SchemaEdit";

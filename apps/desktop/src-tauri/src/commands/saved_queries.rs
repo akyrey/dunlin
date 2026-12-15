@@ -1,6 +1,6 @@
 //! Saved queries (task 8.6).
 
-use dbc_store::{SavedQuery, SavedQueryDraft};
+use dbc_store::{SavedQuery, SavedQueryDraft, SavedQueryVersion};
 
 use crate::error::AppError;
 use crate::ipc::{SavedQueryIdArgs, SavedQuerySaveArgs};
@@ -38,6 +38,20 @@ pub async fn saved_query_delete(state: &AppState, args: SavedQueryIdArgs) -> Res
                 dbc_store::StoreError::NotFound(_) => AppError::not_found("The saved query"),
                 other => AppError::from(other),
             })
+        })
+        .await
+}
+
+/// The query's earlier texts, newest first (task 11.16).
+pub async fn saved_query_versions(
+    state: &AppState,
+    args: SavedQueryIdArgs,
+) -> Result<Vec<SavedQueryVersion>, AppError> {
+    state
+        .with_store(move |store| {
+            store
+                .list_saved_query_versions(&args.id)
+                .map_err(AppError::from)
         })
         .await
 }

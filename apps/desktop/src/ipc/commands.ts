@@ -1,5 +1,6 @@
 /** One thin typed wrapper per backend command (docs/IPC.md). */
 import type {
+  SavedQueryVersion,
   Snippet,
   SnippetDraft,
   FilterPreset,
@@ -288,6 +289,10 @@ export const savedQuerySave = (query: SavedQueryDraft): Promise<SavedQuery> =>
   call("saved_query_save", { query });
 
 export const savedQueryDelete = (id: string): Promise<void> => call("saved_query_delete", { id });
+
+/** The query's earlier texts, newest first. */
+export const savedQueryVersions = (id: string): Promise<SavedQueryVersion[]> =>
+  call("saved_query_versions", { id });
 
 export const snippetList = (): Promise<Snippet[]> => call("snippet_list");
 

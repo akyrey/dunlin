@@ -64,13 +64,20 @@ impl Store {
         let now = now_millis();
         let id = match &draft.id {
             Some(id) => {
-                let changed = self.connection.execute(
+                // The old text becomes a version in the same transaction (task 11.16).
+                let transaction = self.connection.unchecked_transaction()?;
+                let previous = self.get_saved_query(id)?;
+                let changed = transaction.execute(
                     "UPDATE saved_queries SET connection_id = ?2, name = ?3, sql = ?4, updated_at = ?5 WHERE id = ?1",
                     params![id, draft.connection_id, name, draft.sql, now],
                 )?;
                 if changed == 0 {
                     return Err(StoreError::NotFound(id.clone()));
                 }
+                if let Some(previous) = previous.filter(|p| p.sql != draft.sql) {
+                    self.record_version(&previous)?;
+                }
+                transaction.commit()?;
                 id.clone()
             }
             None => {
