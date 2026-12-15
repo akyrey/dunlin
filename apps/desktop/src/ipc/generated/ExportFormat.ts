@@ -2,4 +2,4 @@
 import type { CsvOptions } from "./CsvOptions";
 import type { TableRef } from "./TableRef";
 
-export type ExportFormat = { "kind": "csv" } & CsvOptions | { "kind": "json" } | { "kind": "insert", table: TableRef, batch: number, };
+export type ExportFormat = { "kind": "csv" } & CsvOptions | { "kind": "json" } | { "kind": "insert", table: TableRef, batch: number, } | { "kind": "markdown" } | { "kind": "update", table: TableRef, key: Array<string>, };

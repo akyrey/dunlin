@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useState } from "react";
 
-import type { ColumnMeta, SortKey, Value } from "../../ipc";
+import type { ColumnMeta, SortKey, TableRef, Value } from "../../ipc";
 import { CopyAs } from "../export/CopyAs";
 import type { TableSource } from "../export/ExportDialog";
 import { lazyPanel } from "../../lib/lazyPanel";
@@ -40,6 +40,10 @@ export type ExportSource = {
   name: string;
   columns: ColumnMeta[];
   table?: TableSource;
+  /** The table the rows are from, when not a table view (an editable query result). */
+  target?: TableRef;
+  /** The row key, where rows can be addressed: copying as SQL UPDATE needs it. */
+  updateKey?: readonly string[];
 };
 
 /** A result as a grid or as JSON, with the cell viewer for the selected cell (6.9, 6.10, 6.13). */
@@ -128,8 +132,10 @@ export function ResultView({
               columns={exportSource.columns}
               rows={rows}
               selection={selection}
+              updateKey={exportSource.updateKey}
               insertTable={
-                exportSource.table?.table ?? {
+                exportSource.table?.table ??
+                exportSource.target ?? {
                   namespace: { catalog: null, schema: null },
                   name: exportSource.name,
                 }

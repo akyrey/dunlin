@@ -195,3 +195,66 @@ fn arrays_and_unknown_values_have_text_forms() {
 
     assert_eq!(out, "\"{\"\"a b\"\",NULL,1}\",\\xff,,true\r\n");
 }
+
+#[test]
+fn markdown_escapes_pipes_and_line_breaks() {
+    let out = export(
+        ExportFormat::Markdown,
+        &[vec![vec![
+            Value::Int(1),
+            Value::Text("a | b\nc\\d".into()),
+            Value::Null,
+            Value::Text(String::new()),
+        ]]],
+    );
+
+    assert_eq!(
+        out,
+        "| id | note, \"quoted\" | empty | data |\n\
+         | --- | --- | --- | --- |\n\
+         | 1 | a \\| b<br>c\\\\d | NULL |  |\n"
+    );
+}
+
+fn update(key: &[&str]) -> ExportFormat {
+    ExportFormat::Update {
+        table: TableRef {
+            namespace: NamespaceRef {
+                catalog: None,
+                schema: Some("app".into()),
+            },
+            name: "items".into(),
+        },
+        key: key.iter().map(|k| (*k).to_owned()).collect(),
+    }
+}
+
+#[test]
+fn update_sets_every_other_column_and_keys_by_the_row_key() {
+    let out = export(update(&["id"]), &[awkward()]);
+
+    let mut lines = out.lines();
+    assert_eq!(
+        lines.next().unwrap(),
+        "UPDATE \"app\".\"items\" SET \"note, \"\"quoted\"\"\" = 'say \"hi\", then\nleave', \
+         \"empty\" = NULL, \"data\" = X'dead' WHERE \"id\" = 1;"
+            .split('\n')
+            .next()
+            .unwrap()
+    );
+    assert!(out.contains("WHERE \"id\" = 9007199254740993;\n"), "{out}");
+    assert_eq!(out.matches("UPDATE ").count(), 2);
+}
+
+#[test]
+fn update_refuses_rows_without_the_key_or_with_only_the_key() {
+    let mut writer = ExportWriter::new(Vec::new(), update(&["missing"]));
+    assert!(writer.begin(&columns(&["id", "name"])).is_err());
+
+    let mut writer = ExportWriter::new(Vec::new(), update(&[]));
+    assert!(writer.begin(&columns(&["id"])).is_err());
+
+    let mut writer = ExportWriter::new(Vec::new(), update(&["id"]));
+    writer.begin(&columns(&["id"])).unwrap();
+    assert!(writer.rows(&[vec![Value::Int(1)]], &Ansi).is_err());
+}

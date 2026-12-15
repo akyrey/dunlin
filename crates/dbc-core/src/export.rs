@@ -1,4 +1,4 @@
-//! Export writers (task 8.1): CSV, JSON and SQL `INSERT`, written a batch of rows at a time so
+//! Export writers (task 8.1): CSV, JSON, SQL `INSERT`, and Markdown and `UPDATE` (11.10), written a batch of rows at a time so
 //! a whole table streams to a file without being held in memory.
 
 use std::io::Write;
@@ -12,6 +12,10 @@ use crate::error::{DbError, DbErrorCode};
 use crate::result::ColumnMeta;
 use crate::schema::TableRef;
 use crate::value::Value;
+
+mod statements;
+
+use statements::{key_positions, markdown_header, markdown_row, update_statement};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -45,6 +49,13 @@ pub enum ExportFormat {
         table: TableRef,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         batch: usize,
+    },
+    /// A Markdown table.
+    Markdown,
+    /// `UPDATE <table> ... WHERE <key>` per row; the rows include every `key` column.
+    Update {
+        table: TableRef,
+        key: Vec<String>,
     },
 }
 
@@ -238,6 +249,11 @@ impl<W: Write> ExportWriter<W> {
                 write!(self.out, "{line}\r\n").map_err(|e| io(&e))
             }
             ExportFormat::Json => self.out.write_all(b"[").map_err(|e| io(&e)),
+            ExportFormat::Markdown => self
+                .out
+                .write_all(markdown_header(columns).as_bytes())
+                .map_err(|e| io(&e)),
+            ExportFormat::Update { key, .. } => key_positions(columns, key).map(|_| ()),
             _ => Ok(()),
         }
     }
@@ -248,6 +264,18 @@ impl<W: Write> ExportWriter<W> {
             ExportFormat::Json => self.json(rows),
             ExportFormat::Insert { table, batch } => {
                 self.insert(rows, &table, batch.max(1), dialect)
+            }
+            ExportFormat::Markdown => rows.iter().try_for_each(|row| {
+                self.out
+                    .write_all(markdown_row(row, csv_text).as_bytes())
+                    .map_err(|e| io(&e))
+            }),
+            ExportFormat::Update { table, key } => {
+                let keys = key_positions(&self.columns, &key)?;
+                rows.iter().try_for_each(|row| {
+                    let statement = update_statement(dialect, &table, &self.columns, &keys, row)?;
+                    self.out.write_all(statement.as_bytes()).map_err(|e| io(&e))
+                })
             }
         }?;
         self.rows_written += rows.len() as u64;

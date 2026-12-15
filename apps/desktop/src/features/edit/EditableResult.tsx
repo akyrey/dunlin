@@ -89,7 +89,13 @@ export function EditableResult(props: Props) {
           rows={shownRows}
           resetKey={rows}
           loadFull={null}
-          exportSource={{ sessionId, name: source.name, columns: props.columns }}
+          exportSource={{
+            sessionId,
+            name: source.name,
+            columns: props.columns,
+            target: source,
+            updateKey: editing.editable ? (info?.rowKey ?? undefined) : undefined,
+          }}
           noFullReason="Results of a statement in the editor cannot be fetched again by row; open the table from the tree to load whole values."
           onSelectionChange={editing.setSelection}
           edit={editing.edit}

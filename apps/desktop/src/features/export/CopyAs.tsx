@@ -4,9 +4,9 @@ import { type ColumnMeta, type TableRef, type Value, exportText, toAppError } fr
 import { copyText } from "@roost/ui";
 import { toTsv } from "../grid/copy";
 import type { Range } from "@roost/grid";
-import { DEFAULT_EXPORT, toFormat } from "./format";
+import { DEFAULT_EXPORT, toFormat, updateColumns } from "./format";
 
-type Choice = "tsv" | "tsv-header" | "csv" | "json" | "insert";
+type Choice = "tsv" | "tsv-header" | "csv" | "json" | "insert" | "markdown" | "update";
 
 const CHOICES: { value: Choice; label: string }[] = [
   { value: "tsv", label: "TSV" },
@@ -14,6 +14,8 @@ const CHOICES: { value: Choice; label: string }[] = [
   { value: "csv", label: "CSV with headers" },
   { value: "json", label: "JSON" },
   { value: "insert", label: "SQL INSERT" },
+  { value: "markdown", label: "Markdown" },
+  { value: "update", label: "SQL UPDATE" },
 ];
 
 type Props = {
@@ -23,10 +25,12 @@ type Props = {
   /** The selected cells; everything when nothing is selected. */
   selection: Range | null;
   insertTable: TableRef;
+  /** The row key's columns, where rows can be addressed; offers SQL UPDATE (task 11.10). */
+  updateKey?: readonly string[];
 };
 
 /** Copies the selection, or all rows, in a format (task 8.5). Ctrl/⌘+C in the grid copies TSV. */
-export function CopyAs({ sessionId, columns, rows, selection, insertTable }: Props) {
+export function CopyAs({ sessionId, columns, rows, selection, insertTable, updateKey }: Props) {
   const id = useId();
   const [status, setStatus] = useState<string | null>(null);
 
@@ -42,7 +46,23 @@ export function CopyAs({ sessionId, columns, rows, selection, insertTable }: Pro
       .map((row) => row.slice(range.left, range.right + 1));
     const pickedColumns = columns.slice(range.left, range.right + 1);
     try {
-      if (choice === "tsv" || choice === "tsv-header") {
+      if (choice === "update") {
+        const positions = updateKey
+          ? updateColumns(
+              columns.map((c) => c.name),
+              range.left,
+              range.right,
+              updateKey,
+            )
+          : null;
+        if (!positions || !updateKey) return;
+        const format = { kind: "update" as const, table: insertTable, key: [...updateKey] };
+        const keyed = rows
+          .slice(range.top, range.bottom + 1)
+          .map((row) => positions.map((i) => row[i] ?? { t: "null" as const }));
+        const keyedColumns = positions.flatMap((i) => columns[i] ?? []);
+        await copyText(await exportText({ sessionId, columns: keyedColumns, rows: keyed, format }));
+      } else if (choice === "tsv" || choice === "tsv-header") {
         const header = choice === "tsv-header" ? columns.map((c) => c.name) : undefined;
         await copyText(toTsv(rows, range, header));
       } else {
@@ -72,7 +92,7 @@ export function CopyAs({ sessionId, columns, rows, selection, insertTable }: Pro
         }}
       >
         <option value="">{selection ? "Copy selection as…" : "Copy all as…"}</option>
-        {CHOICES.map((c) => (
+        {CHOICES.filter((c) => c.value !== "update" || updateKey).map((c) => (
           <option key={c.value} value={c.value}>
             {c.label}
           </option>

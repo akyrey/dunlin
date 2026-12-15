@@ -34,12 +34,13 @@ export async function pickNewDatabaseFile(): Promise<string | null> {
   return save({ filters: SQLITE_FILTERS, defaultPath: "database.db" });
 }
 
-export type ExportKind = "csv" | "json" | "insert";
+export type ExportKind = "csv" | "json" | "insert" | "markdown";
 
 const EXPORT_FILTERS: Record<ExportKind, { name: string; extensions: string[] }> = {
   csv: { name: "CSV", extensions: ["csv"] },
   json: { name: "JSON", extensions: ["json"] },
   insert: { name: "SQL", extensions: ["sql"] },
+  markdown: { name: "Markdown", extensions: ["md"] },
 };
 
 /** Asks where to save an export. Resolves `null` when cancelled. */

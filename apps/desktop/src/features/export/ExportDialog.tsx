@@ -197,6 +197,7 @@ export function ExportDialog({ sessionId, name, columns, rows, table, onClose }:
               <option value="csv">CSV</option>
               <option value="json">JSON</option>
               <option value="insert">SQL INSERT statements</option>
+              <option value="markdown">Markdown table</option>
             </select>
           </label>
           {options.kind === "csv" && (

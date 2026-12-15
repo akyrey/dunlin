@@ -7,7 +7,7 @@ import { clipboardWrite, installClipboard } from "../../test/clipboard";
 import { createMockBackend } from "../../test/mockBackend";
 import { CopyAs } from "./CopyAs";
 import { ExportDialog } from "./ExportDialog";
-import { toFormat } from "./format";
+import { toFormat, updateColumns } from "./format";
 
 installClipboard();
 
@@ -200,5 +200,52 @@ describe("CopyAs", () => {
     expect(
       toFormat({ kind: "insert", delimiter: ",", header: true, nullText: "", batch: 0 }, null),
     ).toBeNull();
+  });
+
+  it("copies SQL UPDATE with the row key's values even when the key is not selected", async () => {
+    render(
+      <CopyAs
+        sessionId="s1"
+        columns={columns}
+        rows={rows}
+        selection={{ top: 0, bottom: 0, left: 1, right: 1 }}
+        insertTable={{ namespace: main, name: "people" }}
+        updateKey={["id"]}
+      />,
+    );
+
+    await userEvent.selectOptions(screen.getByLabelText("Copy as"), "update");
+
+    await waitFor(() => {
+      expect(clipboardWrite).toHaveBeenCalled();
+    });
+    const sent = calls.find((c) => c.cmd === "export_text")?.args;
+    expect(sent?.format).toEqual({
+      kind: "update",
+      table: { namespace: main, name: "people" },
+      key: ["id"],
+    });
+    expect(sent?.columns).toEqual(columns);
+    expect(sent?.rows).toEqual([rows[0]]);
+  });
+
+  it("offers SQL UPDATE only where rows have a key", () => {
+    render(
+      <CopyAs
+        sessionId="s1"
+        columns={columns}
+        rows={rows}
+        selection={null}
+        insertTable={{ namespace: main, name: "t" }}
+      />,
+    );
+    expect(screen.queryByRole("option", { name: "SQL UPDATE" })).toBeNull();
+    expect(screen.getByRole("option", { name: "Markdown" })).toBeInTheDocument();
+  });
+
+  it("picks the selected columns plus the key's, in table order", () => {
+    expect(updateColumns(["id", "a", "b", "c"], 2, 3, ["id"])).toEqual([0, 2, 3]);
+    expect(updateColumns(["id", "a"], 0, 1, ["id"])).toEqual([0, 1]);
+    expect(updateColumns(["a", "b"], 0, 1, ["id"])).toBeNull();
   });
 });

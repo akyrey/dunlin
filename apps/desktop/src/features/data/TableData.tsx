@@ -432,6 +432,7 @@ export function TableData({
                 conditions: query.conditions,
                 sort: query.sort,
               },
+              updateKey: info?.rowKey ?? undefined,
             }}
             onSelectionChange={editing.setSelection}
             onFocusCell={setFocused}

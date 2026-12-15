@@ -41,5 +41,21 @@ export function toFormat(options: ExportOptions, table: TableRef | null): Export
       return table
         ? { kind: "insert", table, batch: Math.max(1, Math.floor(options.batch)) }
         : null;
+    case "markdown":
+      return { kind: "markdown" };
   }
+}
+
+/** The column positions an `UPDATE` copy sends: the selected ones plus the row key's, in table
+ * order, or `null` when a key column is not among `names`. */
+export function updateColumns(
+  names: readonly string[],
+  left: number,
+  right: number,
+  key: readonly string[],
+): number[] | null {
+  const keyPositions = key.map((k) => names.indexOf(k));
+  if (keyPositions.some((i) => i < 0)) return null;
+  const picked = new Set([...keyPositions, ...names.map((_, i) => i).slice(left, right + 1)]);
+  return [...picked].sort((a, b) => a - b);
 }
