@@ -4,6 +4,7 @@ import { Button, Modal } from "@roost/ui";
 import {
   type AppError,
   type ColumnMeta,
+  type ConditionArg,
   type ExportDone,
   type KeyArg,
   type SortKey,
@@ -25,6 +26,7 @@ export type TableSource = {
   table: TableRef;
   filter?: string;
   key: KeyArg[];
+  conditions: ConditionArg[];
   sort: SortKey[];
 };
 
@@ -84,6 +86,7 @@ export function ExportDialog({ sessionId, name, columns, rows, table, onClose }:
                 table: table.table,
                 filter: table.filter,
                 key: table.key,
+                conditions: table.conditions,
                 sort: table.sort,
                 format,
                 path,

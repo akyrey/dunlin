@@ -1,7 +1,7 @@
 //! Argument and return types of the Tauri commands. TypeScript is generated from these.
 
 use dbc_core::WireValue;
-use dbc_core::data::SortKey;
+use dbc_core::data::{ConditionOp, SortKey};
 use dbc_core::driver::{Capabilities, DriverKind};
 use dbc_core::export::{CsvOptions, ExportFormat};
 use dbc_core::plan::{HintKind, PlanNode};
@@ -195,6 +195,17 @@ pub struct KeyArg {
     pub value: WireValue,
 }
 
+/// "Filter by this value" on a table page (task 11.8); `value` is absent for the null tests.
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ConditionArg {
+    pub column: String,
+    pub op: ConditionOp,
+    #[serde(default)]
+    #[ts(optional)]
+    pub value: Option<WireValue>,
+}
+
 /// Table data commands run on the view's own connection (`viewId`, like an editor tab id), so
 /// they can be cancelled with `query_cancel` and never wait for the tree or an editor.
 #[derive(Debug, Clone, Deserialize, TS)]
@@ -208,6 +219,8 @@ pub struct TablePageArgs {
     pub filter: Option<String>,
     #[serde(default)]
     pub key: Vec<KeyArg>,
+    #[serde(default)]
+    pub conditions: Vec<ConditionArg>,
     #[serde(default)]
     pub sort: Vec<SortKey>,
     pub limit: usize,
@@ -245,6 +258,8 @@ pub struct TableCountArgs {
     pub filter: Option<String>,
     #[serde(default)]
     pub key: Vec<KeyArg>,
+    #[serde(default)]
+    pub conditions: Vec<ConditionArg>,
     /// `false`: the driver's estimate, immediately; `true`: `count(*)`.
     pub exact: bool,
 }
@@ -361,6 +376,8 @@ pub struct ExportTableArgs {
     pub filter: Option<String>,
     #[serde(default)]
     pub key: Vec<KeyArg>,
+    #[serde(default)]
+    pub conditions: Vec<ConditionArg>,
     #[serde(default)]
     pub sort: Vec<SortKey>,
     pub format: ExportFormat,

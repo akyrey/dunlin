@@ -67,6 +67,7 @@ fn request() -> TablePageRequest {
         table: info(None).table,
         filter: None,
         key: Vec::new(),
+        conditions: Vec::new(),
         sort: Vec::new(),
         limit: DEFAULT_PAGE_SIZE,
         offset: 0,
@@ -133,7 +134,9 @@ fn filter_key_and_sort_combine_with_bound_values() {
         ..request()
     };
 
-    let bound = page_sql(&Pg, &info(Some(&["order_id", "line"])), &page).unwrap();
+    let mut table = info(Some(&["order_id", "line"]));
+    table.columns[2].category = TypeCategory::Text;
+    let bound = page_sql(&Pg, &table, &page).unwrap();
 
     assert_eq!(
         bound.sql,
@@ -204,7 +207,15 @@ fn count_and_cell_statements() {
     ];
     let keyed = info(Some(&["order_id", "line"]));
 
-    let count = count_sql(&Pg, &keyed, Some("line > 1"), &[]).unwrap();
+    let count = count_sql(
+        &Pg,
+        &keyed,
+        RowFilter {
+            filter: Some("line > 1"),
+            ..RowFilter::default()
+        },
+    )
+    .unwrap();
     let cell = cell_sql(&Pg, &keyed, &key, "sku").unwrap();
 
     assert_eq!(
@@ -490,24 +501,40 @@ mod running {
         };
         let none = Scripted::default();
 
-        let estimate = block_on(count_rows(&estimating, &Pg, &keyed(), None, &[], false));
+        let estimate = block_on(count_rows(
+            &estimating,
+            &Pg,
+            &keyed(),
+            RowFilter::default(),
+            false,
+        ));
         let blank = block_on(count_rows(
             &estimating,
             &Pg,
             &keyed(),
-            Some("  "),
-            &[],
+            RowFilter {
+                filter: Some("  "),
+                ..RowFilter::default()
+            },
             false,
         ));
         let filtered = block_on(count_rows(
             &estimating,
             &Pg,
             &keyed(),
-            Some("sku = 'a'"),
-            &[],
+            RowFilter {
+                filter: Some("sku = 'a'"),
+                ..RowFilter::default()
+            },
             false,
         ));
-        let unknown = block_on(count_rows(&none, &Pg, &keyed(), None, &[], false));
+        let unknown = block_on(count_rows(
+            &none,
+            &Pg,
+            &keyed(),
+            RowFilter::default(),
+            false,
+        ));
 
         assert_eq!(estimate.unwrap(), RowCount::Estimate(1200));
         assert_eq!(blank.unwrap(), RowCount::Estimate(1200));
@@ -529,7 +556,13 @@ mod running {
         for (value, expected) in cases {
             let connection = Scripted::answering(vec![rows(vec![value.clone()])]);
 
-            let count = block_on(count_rows(&connection, &Pg, &keyed(), None, &[], true));
+            let count = block_on(count_rows(
+                &connection,
+                &Pg,
+                &keyed(),
+                RowFilter::default(),
+                true,
+            ));
 
             match expected {
                 Some(n) => assert_eq!(count.unwrap(), RowCount::Exact(n), "{value:?}"),
@@ -564,4 +597,37 @@ mod running {
             vec![Value::Int(1), Value::Int(2)]
         );
     }
+}
+
+#[test]
+fn conditions_combine_with_the_filter_and_key_as_bound_values() {
+    let page = TablePageRequest {
+        filter: Some("line > 1".into()),
+        conditions: vec![
+            ColumnCondition {
+                column: "sku".into(),
+                op: ConditionOp::StartsWith,
+                value: Some(Value::Text("A_".into())),
+            },
+            ColumnCondition {
+                column: "line".into(),
+                op: ConditionOp::IsNotNull,
+                value: None,
+            },
+        ],
+        ..request()
+    };
+    let mut table = info(Some(&["order_id", "line"]));
+    table.columns[2].category = TypeCategory::Text;
+    let bound = page_sql(&Pg, &table, &page).unwrap();
+    assert!(
+        bound.sql.contains(
+            "WHERE (line > 1) AND \"sku\" LIKE $1::text::text ESCAPE '!' AND \"line\" IS NOT NULL"
+        ),
+        "{}",
+        bound.sql
+    );
+    assert_eq!(bound.params, vec![Value::Text("A!_%".into())]);
+    let count = count_sql(&Pg, &table, RowFilter::of(&page)).unwrap();
+    assert_eq!(count.params, vec![Value::Text("A!_%".into())]);
 }

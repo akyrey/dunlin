@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   type AppError,
+  type ConditionArg,
   type DriverKind,
   type KeyArg,
   type RowCount,
@@ -29,6 +30,8 @@ import { loadFilters, rememberFilter } from "./filterHistory";
 import { LazyFilterEditor } from "./lazyFilter";
 import { pageSizes, describeMatch, followTarget, gridColumns, nextSort, rowKeyOf } from "./model";
 import { currentSettings } from "../settings/settingsStore";
+import { addCondition } from "./conditions";
+import { ConditionChips, type FocusedCell, ValueFilterMenu } from "./ValueFilter";
 import { lazyPanel } from "../../lib/lazyPanel";
 
 const ImportDialog = lazyPanel(async () => (await import("../import/ImportDialog")).ImportDialog);
@@ -55,6 +58,8 @@ type Query = {
   offset: number;
   pageSize: number;
   match: KeyArg[];
+  /** "Filter by value" conditions, combined with the filter (task 11.8). */
+  conditions: ConditionArg[];
   /**
    * The cursor each page up to this one started after (keyset pagination); the last is this
    * page's. `null` entries start at `offset`: the first page, or an order that cannot seek.
@@ -93,8 +98,10 @@ export function TableData({
     offset: 0,
     pageSize: currentSettings().defaultPageSize,
     match: initialMatch,
+    conditions: [],
     trail: START,
   });
+  const [focused, setFocused] = useState<{ row: number; col: number } | null>(null);
   const [draft, setDraft] = useState("");
   const [page, setPage] = useState<TablePage | null>(null);
   const [info, setInfo] = useState<TableInfo | null>(null);
@@ -148,6 +155,7 @@ export function TableData({
       table,
       filter: query.filter || undefined,
       key: query.match,
+      conditions: query.conditions,
       sort: query.sort,
       limit: query.pageSize,
       offset: query.offset,
@@ -188,6 +196,7 @@ export function TableData({
           table,
           filter: query.filter || undefined,
           key: query.match,
+          conditions: query.conditions,
           exact: false,
         }),
       )
@@ -202,7 +211,7 @@ export function TableData({
     return () => {
       stale = true;
     };
-  }, [sessionId, auxId, table, query.filter, query.match, aux, reload]);
+  }, [sessionId, auxId, table, query.filter, query.match, query.conditions, aux, reload]);
 
   const changeNow = (patch: Partial<Query>) => {
     setLoading(true);
@@ -219,6 +228,7 @@ export function TableData({
             table,
             filter: query.filter || undefined,
             key: query.match,
+            conditions: query.conditions,
             exact: true,
           }),
         ),
@@ -258,6 +268,11 @@ export function TableData({
       changeNow(patch);
     });
   };
+  const focusedCell: FocusedCell | null = (() => {
+    const column = focused ? columns[focused.col] : undefined;
+    const value = focused ? shownRows[focused.row]?.[focused.col] : undefined;
+    return column && value ? { column: column.name, category: column.category, value } : null;
+  })();
   const applyFilter = (filter: string) => {
     setRecent(rememberFilter(historyKey, filter));
     change({ filter: filter.trim() }, "filter");
@@ -303,6 +318,18 @@ export function TableData({
             </Button>
           )}
         </form>
+        <ValueFilterMenu
+          cell={focusedCell}
+          onAdd={(condition) => {
+            change({ conditions: addCondition(query.conditions, condition) }, "filter");
+          }}
+        />
+        <ConditionChips
+          conditions={query.conditions}
+          onRemove={(index) => {
+            change({ conditions: query.conditions.filter((_, i) => i !== index) }, "filter");
+          }}
+        />
         {query.match.length > 0 && (
           <span className="flex items-center gap-1 rounded bg-sky-950 px-2 py-0.5 text-sky-200">
             {describeMatch(query.match)}
@@ -402,10 +429,12 @@ export function TableData({
                 table,
                 filter: query.filter || undefined,
                 key: query.match,
+                conditions: query.conditions,
                 sort: query.sort,
               },
             }}
             onSelectionChange={editing.setSelection}
+            onFocusCell={setFocused}
             edit={editing.edit}
             rowOffset={query.offset}
             sort={query.sort}

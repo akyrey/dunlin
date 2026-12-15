@@ -96,6 +96,7 @@ describe("ExportDialog", () => {
       table: { namespace: main, name: "events" },
       filter: "pg_sleep(1) > 0",
       key: [],
+      conditions: [],
       sort: [],
     };
     render(
@@ -126,7 +127,13 @@ describe("ExportDialog", () => {
   });
 
   it("exports the shown rows of a table as JSON, or INSERTs into a named table", async () => {
-    const table = { viewId: "v1", table: { namespace: main, name: "people" }, key: [], sort: [] };
+    const table = {
+      viewId: "v1",
+      table: { namespace: main, name: "people" },
+      key: [],
+      conditions: [],
+      sort: [],
+    };
     render(
       <ExportDialog
         sessionId="s1"

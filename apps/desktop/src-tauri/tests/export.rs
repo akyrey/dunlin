@@ -44,6 +44,7 @@ fn table_args(
         table: table(name),
         filter: None,
         key: Vec::new(),
+        conditions: Vec::new(),
         sort: Vec::new(),
         format,
         path: path.to_string_lossy().into_owned(),

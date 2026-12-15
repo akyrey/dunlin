@@ -77,6 +77,7 @@ impl Fixture<'_> {
                 column: "id".into(),
                 value: Value::Int(id),
             }],
+            conditions: Vec::new(),
             sort: Vec::new(),
             limit: 1,
             offset: 0,

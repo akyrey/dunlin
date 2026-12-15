@@ -7,6 +7,7 @@ import { mockIPC } from "@tauri-apps/api/mocks";
 import type {
   AppError,
   ColumnMeta,
+  ConditionArg,
   ConnectionDraft,
   ConnectionProfile,
   ConnectionSecrets,
@@ -409,7 +410,34 @@ function tableRows(args: Record<string, unknown>, tables: Tables): Value[][] | A
       rows.filter((row) => wireText(row[columns.indexOf(k.column)]) === wireText(k.value)),
     all,
   );
-  return filterRows(columns, keyed, args.filter as string | undefined);
+  const conditioned = ((args.conditions as ConditionArg[] | undefined) ?? []).reduce(
+    (rows, c) => rows.filter((row) => meetsCondition(row[columns.indexOf(c.column)], c)),
+    keyed,
+  );
+  return filterRows(columns, conditioned, args.filter as string | undefined);
+}
+
+/** "Filter by value" as the database would apply it (task 11.8). */
+function meetsCondition(cell: Value | undefined, condition: ConditionArg): boolean {
+  const isNull = !cell || cell.t === "null";
+  const text = isNull ? "" : wireText(cell);
+  const wanted = condition.value ? wireText(condition.value) : "";
+  switch (condition.op) {
+    case "is_null":
+      return isNull;
+    case "is_not_null":
+      return !isNull;
+    case "eq":
+      return !isNull && text === wanted;
+    case "not_eq":
+      return !isNull && text !== wanted;
+    case "contains":
+      return !isNull && text.includes(wanted);
+    case "starts_with":
+      return !isNull && text.startsWith(wanted);
+    case "ends_with":
+      return !isNull && text.endsWith(wanted);
+  }
 }
 
 function page(args: Record<string, unknown>, tables: Tables): Promise<TablePage> {
@@ -1069,7 +1097,9 @@ export function createMockBackend() {
       if (!Array.isArray(found)) return Promise.reject(found);
       const count = String(found.length);
       if (a.exact === true) return { kind: "exact", rows: count };
-      return a.filter || (a.key as KeyArg[] | undefined)?.length
+      return a.filter ||
+        (a.key as KeyArg[] | undefined)?.length ||
+        (a.conditions as ConditionArg[] | undefined)?.length
         ? { kind: "unknown" }
         : { kind: "estimate", rows: count };
     },

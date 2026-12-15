@@ -141,6 +141,30 @@ describe("TableData", () => {
     expect(afters().at(-1)).toBe("null");
   });
 
+  it("filters by the focused cell's value and removes the condition again", async () => {
+    show("people");
+    await screen.findByText(/Rows 1–3/);
+    expect(screen.getByRole("button", { name: /Filter by value/ })).toBeDisabled();
+
+    fireEvent.pointerDown(await screen.findByText("Grace"), { button: 0 });
+    await userEvent.click(screen.getByRole("button", { name: /Filter by value/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "name ≠ 'Grace'" }));
+
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Rows 1–2");
+    });
+    const last = calls.filter((c) => c.cmd === "table_page").at(-1);
+    expect(last?.args.conditions).toEqual([
+      { column: "name", op: "not_eq", value: { t: "text", v: "Grace" } },
+    ]);
+    expect(last?.args.after ?? null).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove name ≠ 'Grace'" }));
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Rows 1–3");
+    });
+  });
+
   it("imports a CSV file with its columns mapped by header name, then reloads", async () => {
     show("people");
     await screen.findByText(/Rows 1–/);

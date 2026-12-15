@@ -32,6 +32,7 @@ fn page(session: &SessionInfo, name: &str) -> TablePageArgs {
         table: table(name),
         filter: None,
         key: Vec::new(),
+        conditions: Vec::new(),
         sort: Vec::new(),
         limit: 2,
         offset: 0,
@@ -179,6 +180,7 @@ async fn counts_exactly_or_reports_no_estimate() {
         table: table("orders"),
         filter: filter.map(str::to_owned),
         key: Vec::new(),
+        conditions: Vec::new(),
         exact,
     };
 

@@ -47,6 +47,7 @@ async fn ten_million_rows_open_in_one_page_query() {
         table: table.clone(),
         filter: None,
         key: Vec::new(),
+        conditions: Vec::new(),
         sort: Vec::new(),
         limit: DEFAULT_PAGE_SIZE,
         offset: 0,
@@ -61,8 +62,7 @@ async fn ten_million_rows_open_in_one_page_query() {
         connection.as_ref(),
         dialect.as_ref(),
         &info,
-        None,
-        &[],
+        data::RowFilter::default(),
         false,
     )
     .await

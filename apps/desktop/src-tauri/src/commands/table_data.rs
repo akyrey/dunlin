@@ -3,22 +3,37 @@
 
 use std::time::Instant;
 
-use dbc_core::data::{self, KeyValue, RowCount, TablePageRequest};
+use dbc_core::data::{self, ColumnCondition, KeyValue, RowCount, RowFilter, TablePageRequest};
 use dbc_core::{DbError, Value, WireValue};
 
 use crate::error::AppError;
-use crate::ipc::{CellFullValueArgs, KeyArg, TableCountArgs, TablePage, TablePageArgs};
+use crate::ipc::{
+    CellFullValueArgs, ConditionArg, KeyArg, TableCountArgs, TablePage, TablePageArgs,
+};
 use crate::session::Session;
 use crate::state::AppState;
 
 /// Cell values are cut to this size in pages; `cell_full_value` fetches the rest.
 pub const PAGE_DISPLAY_LIMIT: usize = dbc_core::DEFAULT_DISPLAY_LIMIT;
 
-fn keys(key: Vec<KeyArg>) -> Result<Vec<KeyValue>, AppError> {
+pub(super) fn keys(key: Vec<KeyArg>) -> Result<Vec<KeyValue>, AppError> {
     key.into_iter()
         .map(|KeyArg { column, value }| match Value::try_from(value) {
             Ok(value) => Ok(KeyValue { column, value }),
             Err(e) => Err(AppError::invalid(format!("Key value for {column}: {e}"))),
+        })
+        .collect()
+}
+
+pub(super) fn conditions(conditions: Vec<ConditionArg>) -> Result<Vec<ColumnCondition>, AppError> {
+    conditions
+        .into_iter()
+        .map(|ConditionArg { column, op, value }| {
+            let value = value
+                .map(Value::try_from)
+                .transpose()
+                .map_err(|e| AppError::invalid(format!("Condition value for {column}: {e}")))?;
+            Ok(ColumnCondition { column, op, value })
         })
         .collect()
 }
@@ -65,6 +80,7 @@ pub async fn table_page(state: &AppState, args: TablePageArgs) -> Result<TablePa
         table: args.table,
         filter: args.filter,
         key: keys(args.key)?,
+        conditions: conditions(args.conditions)?,
         sort: args.sort,
         limit: args.limit + 1,
         offset: args.offset,
@@ -112,6 +128,7 @@ pub async fn table_count(state: &AppState, args: TableCountArgs) -> Result<RowCo
     let info = session.schema_table(&args.table).await;
     let info = finish(state, &session, info).await?;
     let key = keys(args.key)?;
+    let column_conditions = conditions(args.conditions)?;
     let dialect = std::sync::Arc::clone(&session.dialect);
     let filter = args.filter;
     let exact = args.exact;
@@ -121,8 +138,11 @@ pub async fn table_count(state: &AppState, args: TableCountArgs) -> Result<RowCo
                 connection.as_ref(),
                 dialect.as_ref(),
                 &info,
-                filter.as_deref(),
-                &key,
+                RowFilter {
+                    filter: filter.as_deref(),
+                    key: &key,
+                    conditions: &column_conditions,
+                },
                 exact,
             )
             .await

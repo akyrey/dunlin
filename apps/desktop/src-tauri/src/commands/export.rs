@@ -8,7 +8,9 @@ use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use dbc_core::data::{self, KeyValue, TablePageRequest};
+use dbc_core::data::{self, TablePageRequest};
+
+use super::table_data::{conditions, keys};
 use dbc_core::dialect::Dialect;
 use dbc_core::export::{ExportFormat, ExportWriter};
 use dbc_core::result::{ColumnMeta, StreamEvent};
@@ -17,7 +19,7 @@ use dbc_core::{DbError, Value};
 use tokio::sync::mpsc;
 
 use crate::error::AppError;
-use crate::ipc::{ExportDone, ExportResultArgs, ExportTableArgs, ExportTextArgs, KeyArg};
+use crate::ipc::{ExportDone, ExportResultArgs, ExportTableArgs, ExportTextArgs};
 use crate::state::AppState;
 
 /// Batches in flight between the database and the file: memory stays flat.
@@ -130,15 +132,6 @@ fn finish_file(
     }
 }
 
-fn keys(key: Vec<KeyArg>) -> Result<Vec<KeyValue>, AppError> {
-    key.into_iter()
-        .map(|KeyArg { column, value }| match Value::try_from(value) {
-            Ok(value) => Ok(KeyValue { column, value }),
-            Err(e) => Err(AppError::invalid(format!("Key value for {column}: {e}"))),
-        })
-        .collect()
-}
-
 /// For `INSERT`, the columns an insert can write (no generated or identity-always columns),
 /// with the table's own type names for the literals.
 fn insert_columns(info: &TableInfo) -> Vec<String> {
@@ -221,6 +214,7 @@ pub async fn export_table(
         table: args.table,
         filter: args.filter,
         key: keys(args.key)?,
+        conditions: conditions(args.conditions)?,
         sort: args.sort,
         limit: 0,
         offset: 0,

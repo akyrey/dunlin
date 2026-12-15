@@ -67,6 +67,7 @@ async fn name_of(fixture: &Fixture, session: &SessionInfo, id: i64) -> Option<Wi
                 column: "id".into(),
                 value: WireValue::Int { v: id.to_string() },
             }],
+            conditions: Vec::new(),
             sort: Vec::new(),
             limit: 1,
             offset: 0,

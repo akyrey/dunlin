@@ -11,6 +11,8 @@ export type * from "./ColumnDefinition";
 export type * from "./ColumnMeta";
 export type * from "./CompletionSchema";
 export type * from "./CompletionTable";
+export type * from "./ConditionArg";
+export type * from "./ConditionOp";
 export type * from "./ConnectionDraft";
 export type * from "./ConnectionIdArgs";
 export type * from "./ConnectionProfile";

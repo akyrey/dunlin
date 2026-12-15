@@ -28,6 +28,8 @@ type Props = {
   toolbar?: ReactNode;
   resetKey?: unknown;
   onSelectionChange?: (range: Range | null) => void;
+  /** The focused cell changed (table data offers "Filter by value" on it). */
+  onFocusCell?: (cell: CellPos | null) => void;
   edit?: GridEditing;
   /** Copy-as and export (task 8.4, 8.5); absent where rows cannot be exported. */
   exportSource?: ExportSource;
@@ -44,6 +46,7 @@ export type ExportSource = {
 export function ResultView({
   resetKey,
   onSelectionChange,
+  onFocusCell,
   exportSource,
   edit,
   columns,
@@ -176,6 +179,7 @@ export function ResultView({
               onFocusCell={(cell) => {
                 setFocus(cell);
                 setEditingLong(false);
+                onFocusCell?.(cell);
               }}
               onActivate={(cell) => {
                 setFocus(cell);

@@ -15,6 +15,10 @@ use crate::schema::{TableInfo, TableRef};
 use crate::sql;
 use crate::value::Value;
 
+mod conditions;
+
+pub use conditions::{ColumnCondition, ConditionOp, condition_sql, escape_like};
+
 /// Rows per page unless the request says otherwise.
 pub const DEFAULT_PAGE_SIZE: usize = 200;
 /// Upper bound for one page.
@@ -42,6 +46,8 @@ pub struct TablePageRequest {
     pub filter: Option<String>,
     /// Equality conditions on columns, combined with the filter.
     pub key: Vec<KeyValue>,
+    /// "Filter by this value" conditions, combined with the filter and the key (task 11.8).
+    pub conditions: Vec<ColumnCondition>,
     /// Empty: row key order, when the table has one.
     pub sort: Vec<SortKey>,
     pub limit: usize,
@@ -105,14 +111,42 @@ fn column_type(info: &TableInfo, column: &str) -> Result<String, DbError> {
         })
 }
 
+/// What limits the rows of a page or a count: the user's filter, key values and conditions.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RowFilter<'a> {
+    pub filter: Option<&'a str>,
+    pub key: &'a [KeyValue],
+    pub conditions: &'a [ColumnCondition],
+}
+
+impl<'a> RowFilter<'a> {
+    pub fn of(request: &'a TablePageRequest) -> Self {
+        Self {
+            filter: request.filter.as_deref(),
+            key: &request.key,
+            conditions: &request.conditions,
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.filter.is_none_or(|f| f.trim().is_empty())
+            && self.key.is_empty()
+            && self.conditions.is_empty()
+    }
+}
+
 /// `WHERE (<filter>) AND "a" = $1 ...`, or nothing.
 fn where_clause<D: Dialect + ?Sized>(
     dialect: &D,
     info: &TableInfo,
-    filter: Option<&str>,
-    key: &[KeyValue],
+    rows: RowFilter<'_>,
     params: &mut Vec<Value>,
 ) -> Result<String, DbError> {
+    let RowFilter {
+        filter,
+        key,
+        conditions: column_conditions,
+    } = rows;
     let mut conditions = Vec::new();
     if let Some(filter) = filter.map(str::trim).filter(|f| !f.is_empty()) {
         let statements = sql::split(filter, dialect.splitter_rules());
@@ -136,6 +170,9 @@ fn where_clause<D: Dialect + ?Sized>(
             "{quoted} = {}",
             dialect.placeholder(params.len(), &type_name)
         ));
+    }
+    for condition in column_conditions {
+        conditions.push(condition_sql(dialect, info, condition, params)?);
     }
     Ok(if conditions.is_empty() {
         String::new()
@@ -274,13 +311,7 @@ pub fn select_sql<D: Dialect + ?Sized>(
     columns: Option<&[String]>,
 ) -> Result<BoundSql, DbError> {
     let mut params = Vec::new();
-    let where_clause = where_clause(
-        dialect,
-        info,
-        request.filter.as_deref(),
-        &request.key,
-        &mut params,
-    )?;
+    let where_clause = where_clause(dialect, info, RowFilter::of(request), &mut params)?;
     let where_clause = if request.after.is_empty() {
         where_clause
     } else {
@@ -327,11 +358,10 @@ pub fn select_sql<D: Dialect + ?Sized>(
 pub fn count_sql<D: Dialect + ?Sized>(
     dialect: &D,
     info: &TableInfo,
-    filter: Option<&str>,
-    key: &[KeyValue],
+    rows: RowFilter<'_>,
 ) -> Result<BoundSql, DbError> {
     let mut params = Vec::new();
-    let where_clause = where_clause(dialect, info, filter, key, &mut params)?;
+    let where_clause = where_clause(dialect, info, rows, &mut params)?;
     let sql = format!(
         "SELECT count(*) FROM {}{where_clause}",
         dialect.qualified_name(&info.table)
@@ -359,7 +389,11 @@ pub fn cell_sql<D: Dialect + ?Sized>(
         ));
     }
     let mut params = Vec::new();
-    let where_clause = where_clause(dialect, info, None, key, &mut params)?;
+    let rows = RowFilter {
+        key,
+        ..RowFilter::default()
+    };
+    let where_clause = where_clause(dialect, info, rows, &mut params)?;
     let sql = format!(
         "SELECT {} FROM {}{where_clause}",
         dialect.quote_identifier(column),
@@ -400,13 +434,11 @@ pub async fn count_rows(
     connection: &dyn Connection,
     dialect: &dyn Dialect,
     info: &TableInfo,
-    filter: Option<&str>,
-    key: &[KeyValue],
+    limits: RowFilter<'_>,
     exact: bool,
 ) -> Result<RowCount, DbError> {
-    let unfiltered = filter.is_none_or(|f| f.trim().is_empty()) && key.is_empty();
     if !exact {
-        if !unfiltered {
+        if !limits.is_empty() {
             return Ok(RowCount::Unknown);
         }
         return Ok(connection
@@ -414,7 +446,7 @@ pub async fn count_rows(
             .await?
             .map_or(RowCount::Unknown, RowCount::Estimate));
     }
-    let bound = count_sql(dialect, info, filter, key)?;
+    let bound = count_sql(dialect, info, limits)?;
     let result = rows(
         connection
             .query_params(&bound.sql, &bound.params, &ExecuteOptions { row_limit: 1 })

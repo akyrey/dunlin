@@ -1,6 +1,8 @@
 //! Table data conformance (Phase 6): pages with sort, filter, key and offset; counts; cells.
 
-use crate::data::{self, KeyValue, RowCount, SortKey, TablePageRequest};
+use crate::data::{
+    self, ColumnCondition, ConditionOp, KeyValue, RowCount, SortKey, TablePageRequest,
+};
 use crate::dialect::Dialect;
 use crate::driver::Connection;
 use crate::error::DbErrorCode;
@@ -32,6 +34,7 @@ impl Fixture<'_> {
             table: info.table.clone(),
             filter: None,
             key: Vec::new(),
+            conditions: Vec::new(),
             sort: Vec::new(),
             limit: 100,
             offset: 0,
@@ -92,6 +95,7 @@ pub async fn table_data_group(harness: &dyn Harness) -> Result<(), Failure> {
     pages(&fixture).await?;
     seeks(&fixture).await?;
     counts(&fixture).await?;
+    conditions(&fixture).await?;
     cells(&fixture).await?;
     connection
         .close()
@@ -134,6 +138,7 @@ async fn pages(fixture: &Fixture<'_>) -> Result<(), Failure> {
             "key",
             TablePageRequest {
                 key: vec![key("customer_id", Value::Int(1))],
+                conditions: Vec::new(),
                 filter: Some("total >= 0".into()),
                 ..base.clone()
             },
@@ -151,6 +156,7 @@ async fn pages(fixture: &Fixture<'_>) -> Result<(), Failure> {
     let customers = fixture.info("customers").await?;
     let by_name = TablePageRequest {
         key: vec![key("name", Value::Text("Grace".into()))],
+        conditions: Vec::new(),
         ..fixture.request(&customers)
     };
     let found = fixture
@@ -162,6 +168,7 @@ async fn pages(fixture: &Fixture<'_>) -> Result<(), Failure> {
     let quoted = TablePageRequest {
         sort: vec![sort("spaced name", true)],
         key: vec![key("select", Value::Int(1))],
+        conditions: Vec::new(),
         ..fixture.request(&mixed)
     };
     let found = fixture
@@ -257,8 +264,11 @@ async fn counts(fixture: &Fixture<'_>) -> Result<(), Failure> {
                 fixture.connection,
                 fixture.dialect,
                 &orders,
-                filter,
-                &keys,
+                data::RowFilter {
+                    filter,
+                    key: &keys,
+                    ..data::RowFilter::default()
+                },
                 exact,
             )
             .await
@@ -295,6 +305,89 @@ async fn counts(fixture: &Fixture<'_>) -> Result<(), Failure> {
         "filtered estimate",
         format!("got {filtered_estimate:?}"),
     )
+}
+
+fn condition(column: &str, op: ConditionOp, value: Option<Value>) -> ColumnCondition {
+    ColumnCondition {
+        column: column.to_owned(),
+        op,
+        value,
+    }
+}
+
+fn text(value: &str) -> Option<Value> {
+    Some(Value::Text(value.to_owned()))
+}
+
+/// "Filter by this value" (task 11.8): wildcards and quotes in a value match only themselves.
+async fn conditions(fixture: &Fixture<'_>) -> Result<(), Failure> {
+    let customers = fixture.info("customers").await?;
+    let cases = [
+        (
+            "eq",
+            condition("id", ConditionOp::Eq, Some(Value::Int(2))),
+            ints(&[2]),
+        ),
+        (
+            "not_eq",
+            condition("name", ConditionOp::NotEq, text("Ada")),
+            ints(&[2, 3]),
+        ),
+        (
+            "starts_with",
+            condition("email", ConditionOp::StartsWith, text("ada@")),
+            ints(&[1]),
+        ),
+        (
+            "ends_with",
+            condition("email", ConditionOp::EndsWith, text(".com")),
+            ints(&[1, 3]),
+        ),
+        (
+            "is_null",
+            condition("email", ConditionOp::IsNull, None),
+            ints(&[2]),
+        ),
+        (
+            "is_not_null",
+            condition("email", ConditionOp::IsNotNull, None),
+            ints(&[1, 3]),
+        ),
+        // Unescaped, `_` would match the "d" of "ada" and `%` every email.
+        (
+            "literal underscore",
+            condition("email", ConditionOp::Contains, text("a_a")),
+            Vec::new(),
+        ),
+        (
+            "literal percent",
+            condition("email", ConditionOp::Contains, text("%")),
+            Vec::new(),
+        ),
+        (
+            "quote",
+            condition("email", ConditionOp::Contains, text("'")),
+            Vec::new(),
+        ),
+        (
+            "escape char",
+            condition("email", ConditionOp::Contains, text("!")),
+            Vec::new(),
+        ),
+    ];
+    for (check, condition, expected) in cases {
+        let request = TablePageRequest {
+            conditions: vec![condition],
+            ..fixture.request(&customers)
+        };
+        let got = fixture.first_column(check, &customers, &request).await?;
+        ensure(
+            got == expected,
+            check,
+            format!("got {got:?}, expected {expected:?}"),
+        )?;
+    }
+    Ok(())
 }
 
 async fn cells(fixture: &Fixture<'_>) -> Result<(), Failure> {
@@ -411,6 +504,7 @@ pub fn page_sql_cases(
         table: info.table.clone(),
         filter: None,
         key: Vec::new(),
+        conditions: Vec::new(),
         sort: Vec::new(),
         limit: 200,
         offset: 0,
