@@ -2,6 +2,35 @@
 
 All notable changes to Dunlin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). The version lives in the workspace `Cargo.toml` only.
 
+## [0.8.0] - 2026-12-16
+
+### Added
+
+- Filter a table by the selected cell's value: equals, differs, greater or less, contains, starts or ends with, or is (not) NULL. Each condition shows as a chip you can remove, and values with `%`, `_` or quotes match exactly.
+- Filter presets: save a table's filter and conditions under a name and apply them again later.
+- Copy rows as SQL `UPDATE` statements (for tables with a key), and export or copy rows as a Markdown table.
+- The status bar sums, averages and counts the selected cells, with whole numbers kept exact. Table data can jump to a page number.
+- Vim mode for the SQL editor, off by default, in Settings.
+- Run a statement from the marker beside its first line, or run it and move to the next one.
+- The status bar shows the cursor's line and column and the size of the selection.
+- Snippets: save SQL under a prefix, then type the prefix to insert it, with tab stops to fill in.
+- Saved queries keep their earlier versions; compare one with the current text and restore it.
+- History can hide quick statements, show only errors, and export to a `.sql` file.
+- Paste a connection URL to fill in a new connection, and copy a connection as a URL (never with its password).
+- A query timeout per connection: a statement that runs longer is cancelled on the server and reported as timed out.
+- Server sessions for PostgreSQL and MySQL: see who is connected and what they are running, and cancel a query or end a session. Dunlin's own sessions are protected, and read-only connections cannot end anything.
+- Preview the rows an `UPDATE` or `DELETE` would change before you run it, from the editor or the confirmation dialog.
+- Unlock writes on a read-only connection for the current session only, and lock it again from the status bar. Reopening the connection makes it read-only again.
+- An optional bar along the top of the window in the active connection's colour.
+- Pin editor tabs to keep them at the front and out of "Close others", and pin tables to the top of the schema tree.
+- Interface zoom from 80% to 150% in Settings, or with ⌘=, ⌘- and ⌘0.
+- With several connections open, a bar shows them all. ⌘1–⌘9 jump to one, and ⌃⌘← and ⌃⌘→ step through them.
+- Find any open tab across connections with ⌘E, the tab count button or the command palette, then switch to it or close it.
+
+### Fixed
+
+- The Save button of the Settings dialog is reachable again in a small window: the settings scroll.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added
