@@ -2,11 +2,11 @@
 
 All notable changes to Dunlin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). The version lives in the workspace `Cargo.toml` only.
 
-## [Unreleased]
+## [0.8.1] - 2026-12-17
 
 ### Fixed
 
-- On MySQL, ending a server session that has already gone now says so, instead of reporting success.
+- On MySQL and MariaDB, ending a server session that has already gone says "Session N no longer exists", as on PostgreSQL.
 
 ### Security
 
