@@ -10,7 +10,7 @@ import {
   toAppError,
 } from "../../ipc";
 import type { GridColumn, GridEditing } from "../grid/DataGrid";
-import type { CellPos, Range } from "@roost/grid";
+import type { CellPos, SelectionRange } from "@roost/grid";
 import { useSettings } from "../settings/settingsStore";
 import { useEdits } from "./editStore";
 import { editText, editorKind, formatHint, parseInput, toggled } from "./editors";
@@ -65,7 +65,7 @@ export function useTableEditing(options: Options) {
   const { sessionId, viewId, viewKey, table, info, columns, page, readOnly, profile, onApplied } =
     options;
   const [pending, dispatch] = useReducer(reduce, EMPTY);
-  const [selection, setSelection] = useState<Range | null>(null);
+  const [selection, setSelection] = useState<SelectionRange | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -221,9 +221,9 @@ export function useTableEditing(options: Options) {
         // One cell of a row that is not deleted: revert that cell; otherwise the whole row.
         const single =
           selection !== null &&
-          selection.left === selection.right &&
+          selection.columns.length === 1 &&
           selection.top === selection.bottom;
-        const column = names[selection?.left ?? -1];
+        const column = names[selection?.columns[0] ?? -1];
         if (single && column && !row.deleted) dispatch({ type: "revertCell", row: row.id, column });
         else dispatch({ type: "revertRow", row: row.id });
       }
@@ -358,7 +358,7 @@ export function useTableEditing(options: Options) {
       if (!selection || !edit) return;
       const cells: CellPos[] = [];
       for (let row = selection.top; row <= selection.bottom; row++) {
-        for (let col = selection.left; col <= selection.right; col++) cells.push({ row, col });
+        for (const col of selection.columns) cells.push({ row, col });
       }
       edit.onSetNull(cells);
     },

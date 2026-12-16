@@ -10,8 +10,7 @@ import { LazyReadOnlyCode as ReadOnlyCode } from "../editor/lazy";
 const ExportDialog = lazyPanel(async () => (await import("../export/ExportDialog")).ExportDialog);
 const CellViewer = lazyPanel(async () => (await import("./CellViewer")).CellViewer);
 import { DataGrid, type GridColumn, type GridEditing } from "./DataGrid";
-import type { CellPos, Range } from "@roost/grid";
-import { describeSummary, summarize } from "./summary";
+import { type CellPos, type SelectionRange, describeSummary } from "@roost/grid";
 import { useSelectionSummary } from "./summaryStore";
 
 export type ViewMode = "grid" | "json";
@@ -29,7 +28,7 @@ type Props = {
   /** Extra controls for the toolbar (page controls, counts). */
   toolbar?: ReactNode;
   resetKey?: unknown;
-  onSelectionChange?: (range: Range | null) => void;
+  onSelectionChange?: (range: SelectionRange | null) => void;
   /** The focused cell changed (table data offers "Filter by value" on it). */
   onFocusCell?: (cell: CellPos | null) => void;
   edit?: GridEditing;
@@ -69,14 +68,9 @@ export function ResultView({
   const [viewer, setViewer] = useState(false);
   const [viewerExpanded, setViewerExpanded] = useState(false);
   const [focus, setFocus] = useState<CellPos | null>(null);
-  const [selection, setSelection] = useState<Range | null>(null);
+  const [selection, setSelection] = useState<SelectionRange | null>(null);
   const [exporting, setExporting] = useState(false);
   const owner = useId();
-  // The status bar shows the selection's count and figures while it lasts (task 11.11).
-  useEffect(() => {
-    const summary = summarize(rows, selection);
-    useSelectionSummary.getState().show(owner, summary ? describeSummary(summary) : null);
-  }, [owner, rows, selection]);
   useEffect(
     () => () => {
       useSelectionSummary.getState().clear(owner);
@@ -191,6 +185,12 @@ export function ResultView({
               onSort={onSort}
               onFollow={onFollow}
               resetKey={resetKey}
+              // The status bar shows the selection's count and figures (tasks 11.4, 11.11).
+              onSelectionSummary={(summary) => {
+                useSelectionSummary
+                  .getState()
+                  .show(owner, summary ? describeSummary(summary) : null);
+              }}
               onSelectionChange={(range) => {
                 setSelection(range);
                 onSelectionChange?.(range);

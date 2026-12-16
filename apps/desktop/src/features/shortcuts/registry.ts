@@ -43,9 +43,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: "palette", group: "General", description: "Command palette", keys: ["Mod-k"] },
   { id: "settings", group: "General", description: "Settings", keys: ["Mod-,"] },
   { id: "shortcuts", group: "General", description: "Keyboard shortcuts", keys: ["Mod-Shift-/"] },
-  // Listed for the shortcut list; matched by `zoomAction`, as a binding cannot name "-".
-  { id: "zoom-in", group: "General", description: "Zoom in", keys: ["Mod-="] },
-  { id: "zoom-out", group: "General", description: "Zoom out", keys: ["Mod-−"] },
+  // ⌘= and ⌘+ (⇧= on most layouts) both zoom in.
+  { id: "zoom-in", group: "General", description: "Zoom in", keys: ["Mod-=", "Mod-Shift-="] },
+  { id: "zoom-out", group: "General", description: "Zoom out", keys: ["Mod--"] },
   { id: "zoom-reset", group: "General", description: "Actual size", keys: ["Mod-0"] },
   { id: "new-tab", group: "Tabs", description: "New editor tab", keys: ["Mod-t"] },
   { id: "close-tab", group: "Tabs", description: "Close tab", keys: ["Mod-w"] },
@@ -159,6 +159,9 @@ const GLOBAL: readonly ShortcutId[] = [
   "palette",
   "settings",
   "shortcuts",
+  "zoom-in",
+  "zoom-out",
+  "zoom-reset",
   "new-tab",
   "close-tab",
   "next-tab",

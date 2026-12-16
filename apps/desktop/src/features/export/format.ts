@@ -50,12 +50,11 @@ export function toFormat(options: ExportOptions, table: TableRef | null): Export
  * order, or `null` when a key column is not among `names`. */
 export function updateColumns(
   names: readonly string[],
-  left: number,
-  right: number,
+  selected: readonly number[],
   key: readonly string[],
 ): number[] | null {
   const keyPositions = key.map((k) => names.indexOf(k));
   if (keyPositions.some((i) => i < 0)) return null;
-  const picked = new Set([...keyPositions, ...names.map((_, i) => i).slice(left, right + 1)]);
+  const picked = new Set([...keyPositions, ...selected]);
   return [...picked].sort((a, b) => a - b);
 }

@@ -1,4 +1,5 @@
-import { nextZoom, zoomAction } from "./zoom";
+import { matchShortcut } from "../shortcuts/registry";
+import { nextZoom } from "./zoom";
 
 const key = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
 
@@ -11,14 +12,15 @@ describe("interface zoom", () => {
     expect(nextZoom(130, "zoom-reset")).toBe(100);
   });
 
-  it("matches the zoom keys with the platform's modifier only", () => {
-    expect(zoomAction(key({ key: "=", metaKey: true }), true)).toBe("zoom-in");
-    expect(zoomAction(key({ key: "+", metaKey: true, shiftKey: true }), true)).toBe("zoom-in");
-    expect(zoomAction(key({ key: "-", metaKey: true }), true)).toBe("zoom-out");
-    expect(zoomAction(key({ key: "0", metaKey: true }), true)).toBe("zoom-reset");
-    expect(zoomAction(key({ key: "-", ctrlKey: true }), false)).toBe("zoom-out");
-    expect(zoomAction(key({ key: "-", ctrlKey: true }), true)).toBeNull();
-    expect(zoomAction(key({ key: "=", metaKey: true, altKey: true }), true)).toBeNull();
-    expect(zoomAction(key({ key: "=" }), true)).toBeNull();
+  it("matches the zoom keys in the shortcut registry", () => {
+    // The test environment is not a Mac, so Mod is Ctrl.
+    expect(matchShortcut(key({ key: "=", ctrlKey: true }))).toBe("zoom-in");
+    expect(matchShortcut(key({ key: "+", code: "Equal", ctrlKey: true, shiftKey: true }))).toBe(
+      "zoom-in",
+    );
+    expect(matchShortcut(key({ key: "-", ctrlKey: true }))).toBe("zoom-out");
+    expect(matchShortcut(key({ key: "0", ctrlKey: true }))).toBe("zoom-reset");
+    expect(matchShortcut(key({ key: "-" }))).toBeNull();
+    expect(matchShortcut(key({ key: "=", ctrlKey: true, altKey: true }))).toBeNull();
   });
 });

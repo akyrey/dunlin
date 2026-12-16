@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { type ColumnMeta, type TableRef, type Value, exportText, toAppError } from "../../ipc";
 import { copyText } from "@roost/ui";
 import { toTsv } from "../grid/copy";
-import type { Range } from "@roost/grid";
+import type { SelectionRange } from "@roost/grid";
 import { DEFAULT_EXPORT, toFormat, updateColumns } from "./format";
 
 type Choice = "tsv" | "tsv-header" | "csv" | "json" | "insert" | "markdown" | "update";
@@ -23,7 +23,7 @@ type Props = {
   columns: ColumnMeta[];
   rows: Value[][];
   /** The selected cells; everything when nothing is selected. */
-  selection: Range | null;
+  selection: SelectionRange | null;
   insertTable: TableRef;
   /** The row key's columns, where rows can be addressed; offers SQL UPDATE (task 11.10). */
   updateKey?: readonly string[];
@@ -38,20 +38,18 @@ export function CopyAs({ sessionId, columns, rows, selection, insertTable, updat
     const range = selection ?? {
       top: 0,
       bottom: rows.length - 1,
-      left: 0,
-      right: columns.length - 1,
+      columns: columns.map((_, i) => i),
     };
     const picked = rows
       .slice(range.top, range.bottom + 1)
-      .map((row) => row.slice(range.left, range.right + 1));
-    const pickedColumns = columns.slice(range.left, range.right + 1);
+      .map((row) => range.columns.map((i) => row[i] ?? { t: "null" as const }));
+    const pickedColumns = range.columns.flatMap((i) => columns[i] ?? []);
     try {
       if (choice === "update") {
         const positions = updateKey
           ? updateColumns(
               columns.map((c) => c.name),
-              range.left,
-              range.right,
+              range.columns,
               updateKey,
             )
           : null;

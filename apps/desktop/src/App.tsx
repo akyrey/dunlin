@@ -24,9 +24,8 @@ import { disconnect } from "./features/sessions/disconnect";
 import { useSessions } from "./features/sessions/sessionsStore";
 import { HostKeyDialog } from "./features/ssh/HostKeyDialog";
 import { lazyPanel } from "./lib/lazyPanel";
-import { isMac, matchShortcut, shortcutLabel } from "./features/shortcuts/registry";
+import { matchShortcut, shortcutLabel } from "./features/shortcuts/registry";
 import { changeZoom, useInterfaceZoom } from "./features/settings/useInterfaceZoom";
-import { zoomAction } from "./features/settings/zoom";
 import { useSettings } from "./features/settings/settingsStore";
 import { useStartup } from "./features/settings/startup";
 import { UpdatePrompt } from "./features/updates/UpdatePrompt";
@@ -157,13 +156,12 @@ function AppShell() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const zoom = zoomAction(event, isMac());
-      if (zoom) {
+      const shortcut = matchShortcut(event);
+      if (shortcut === "zoom-in" || shortcut === "zoom-out" || shortcut === "zoom-reset") {
         event.preventDefault();
-        void changeZoom(zoom);
+        void changeZoom(shortcut);
         return;
       }
-      const shortcut = matchShortcut(event);
       if (
         shortcut === "focus-connection" ||
         shortcut === "next-connection" ||

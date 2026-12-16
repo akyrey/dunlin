@@ -168,7 +168,7 @@ describe("CopyAs", () => {
         sessionId="s1"
         columns={columns}
         rows={rows}
-        selection={{ top: 0, bottom: 0, left: 0, right: 1 }}
+        selection={{ top: 0, bottom: 0, columns: [0, 1] }}
         insertTable={{ namespace: main, name: "t" }}
       />,
     );
@@ -208,7 +208,7 @@ describe("CopyAs", () => {
         sessionId="s1"
         columns={columns}
         rows={rows}
-        selection={{ top: 0, bottom: 0, left: 1, right: 1 }}
+        selection={{ top: 0, bottom: 0, columns: [1] }}
         insertTable={{ namespace: main, name: "people" }}
         updateKey={["id"]}
       />,
@@ -244,8 +244,8 @@ describe("CopyAs", () => {
   });
 
   it("picks the selected columns plus the key's, in table order", () => {
-    expect(updateColumns(["id", "a", "b", "c"], 2, 3, ["id"])).toEqual([0, 2, 3]);
-    expect(updateColumns(["id", "a"], 0, 1, ["id"])).toEqual([0, 1]);
-    expect(updateColumns(["a", "b"], 0, 1, ["id"])).toBeNull();
+    expect(updateColumns(["id", "a", "b", "c"], [2, 3], ["id"])).toEqual([0, 2, 3]);
+    expect(updateColumns(["id", "a"], [0, 1], ["id"])).toEqual([0, 1]);
+    expect(updateColumns(["a", "b"], [0, 1], ["id"])).toBeNull();
   });
 });

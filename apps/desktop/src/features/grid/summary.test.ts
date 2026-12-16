@@ -1,5 +1,18 @@
+/** Roost's selection summary over Dunlin's values (task 11.4): `valueCells` reads numbers. */
+import {
+  MAX_SUMMARY_CELLS,
+  type SelectionRange,
+  type SelectionSummary,
+  describeSummary,
+  summarize as kitSummarize,
+} from "@roost/grid";
+
 import type { Value } from "../../ipc";
-import { MAX_SUMMARY_CELLS, type SelectionSummary, describeSummary, summarize } from "./summary";
+import { valueCells } from "./valueCells";
+
+const cells = valueCells("NULL");
+const summarize = (rows: Value[][], range: SelectionRange | null) =>
+  kitSummarize(rows, range, cells);
 
 const fail = (): SelectionSummary => {
   throw new Error("expected a summary");
@@ -7,11 +20,10 @@ const fail = (): SelectionSummary => {
 
 const int = (v: string): Value => ({ t: "int", v });
 const column = (values: Value[]) => values.map((v) => [v]);
-const all = (rows: Value[][]) => ({
+const all = (rows: Value[][]): SelectionRange => ({
   top: 0,
   bottom: rows.length - 1,
-  left: 0,
-  right: (rows[0]?.length ?? 1) - 1,
+  columns: (rows[0] ?? []).map((_, i) => i),
 });
 
 describe("selection summary", () => {
@@ -48,6 +60,12 @@ describe("selection summary", () => {
     );
   });
 
+  it("reads no number from text, booleans or binary values", () => {
+    expect(cells.numeric?.({ t: "text", v: "12" })).toBeNull();
+    expect(cells.numeric?.({ t: "bool", v: true })).toBeNull();
+    expect(cells.numeric?.({ t: "uint", v: "18446744073709551615" })).toBe("18446744073709551615");
+  });
+
   it("shows only the count when any value is not a number", () => {
     const rows = [[int("1"), { t: "text", v: "Ada" } as Value]];
     const summary = summarize(rows, all(rows));
@@ -62,7 +80,7 @@ describe("selection summary", () => {
   });
 
   it("only counts a selection above the cap", () => {
-    const range = { top: 0, bottom: MAX_SUMMARY_CELLS, left: 0, right: 0 };
+    const range = { top: 0, bottom: MAX_SUMMARY_CELLS, columns: [0] };
     const summary = summarize([], range);
     expect(summary).toMatchObject({ capped: true, count: MAX_SUMMARY_CELLS + 1, numbers: null });
     expect(describeSummary(summary ?? fail())).toBe("100,001 cells");

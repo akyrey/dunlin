@@ -14,10 +14,10 @@ describe("copy as TSV", () => {
       ],
     ];
 
-    expect(toTsv(rows, { top: 0, bottom: 1, left: 0, right: 2 }, ["id", "text", "blob"])).toBe(
+    expect(toTsv(rows, { top: 0, bottom: 1, columns: [0, 1, 2] }, ["id", "text", "blob"])).toBe(
       'id\ttext\tblob\n1\t"a\tb"\t\n2\t"say ""hi"""\t0xdead',
     );
-    expect(toTsv(rows, { top: 1, bottom: 1, left: 0, right: 0 })).toBe("2");
+    expect(toTsv(rows, { top: 1, bottom: 1, columns: [0] })).toBe("2");
   });
 });
 

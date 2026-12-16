@@ -14,6 +14,11 @@ export function valueCells(nullText: string): CellAdapter<Value, GridColumn> {
     present: (value, column) => present(value, column.category, nullText),
     widthText: (value) => formatValue(value).text,
     copyText: (value) => (value.t === "null" ? null : rawText(value)),
+    // Numbers cross IPC as strings (D-003), so the summary adds them exactly.
+    numeric: (value) =>
+      value.t === "int" || value.t === "uint" || value.t === "float" || value.t === "decimal"
+        ? value.v
+        : null,
     header: (column) => ({
       detail: column.typeName || column.category,
       badges: [...(column.primaryKey ? [PK] : []), ...(column.references ? [FK] : [])],

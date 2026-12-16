@@ -4990,7 +4990,7 @@ dependencies = [
 [[package]]
 name = "roost-keychain"
 version = "0.1.0"
-source = "git+https://github.com/akyrey/roost?tag=v0.1.6#ea3c04b9d136e3d1df239103b61379f0cc4e71bb"
+source = "git+https://github.com/akyrey/roost?tag=v0.2.0#29f5377dd40b30cf3236a3000ce24537575b8d69"
 dependencies = [
  "apple-native-keyring-store",
  "keyring-core",
@@ -5002,7 +5002,7 @@ dependencies = [
 [[package]]
 name = "roost-shell"
 version = "0.1.0"
-source = "git+https://github.com/akyrey/roost?tag=v0.1.6#ea3c04b9d136e3d1df239103b61379f0cc4e71bb"
+source = "git+https://github.com/akyrey/roost?tag=v0.2.0#29f5377dd40b30cf3236a3000ce24537575b8d69"
 dependencies = [
  "serde",
  "tauri-plugin-updater",

@@ -193,6 +193,9 @@ importers:
       '@codemirror/language':
         specifier: ^6.13.1
         version: 6.13.1
+      '@codemirror/search':
+        specifier: ^6.7.2
+        version: 6.7.2
       '@codemirror/state':
         specifier: ^6.7.6
         version: 6.7.6
@@ -206,23 +209,23 @@ importers:
         specifier: 6.4.0
         version: 6.4.0(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)
       '@roost/editor':
-        specifier: github:akyrey/roost#v0.1.6&path:/packages/editor
-        version: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/editor(@codemirror/commands@6.11.1)(@codemirror/lang-json@6.0.2)(@codemirror/lang-xml@6.1.0)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/highlight@1.2.5)(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(codemirror@6.0.2)(react@19.3.1)
+        specifier: github:akyrey/roost#v0.2.0&path:/packages/editor
+        version: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/editor(@codemirror/commands@6.11.1)(@codemirror/lang-json@6.0.2)(@codemirror/lang-xml@6.1.0)(@codemirror/language@6.13.1)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/highlight@1.2.5)(@replit/codemirror-vim@6.4.0(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15))(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(codemirror@6.0.2)(react@19.3.1)
       '@roost/grid':
-        specifier: github:akyrey/roost#v0.1.6&path:/packages/grid
-        version: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/grid(@roost/shortcuts@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/shortcuts(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1))(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@tanstack/react-virtual@3.14.26(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: github:akyrey/roost#v0.2.0&path:/packages/grid
+        version: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/grid(@roost/shortcuts@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/shortcuts(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1))(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@tanstack/react-virtual@3.14.26(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@roost/palette':
-        specifier: github:akyrey/roost#v0.1.6&path:/packages/palette
-        version: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/palette(react@19.3.1)
+        specifier: github:akyrey/roost#v0.2.0&path:/packages/palette
+        version: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/palette(react@19.3.1)
       '@roost/shortcuts':
-        specifier: github:akyrey/roost#v0.1.6&path:/packages/shortcuts
-        version: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/shortcuts(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1)
+        specifier: github:akyrey/roost#v0.2.0&path:/packages/shortcuts
+        version: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/shortcuts(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1)
       '@roost/ui':
-        specifier: github:akyrey/roost#v0.1.6&path:/packages/ui
-        version: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: github:akyrey/roost#v0.2.0&path:/packages/ui
+        version: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@roost/updates':
-        specifier: github:akyrey/roost#v0.1.6&path:/packages/updates
-        version: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/updates(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: github:akyrey/roost#v0.2.0&path:/packages/updates
+        version: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/updates(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@tanstack/react-virtual':
         specifier: ^3.14.26
         version: 3.14.26(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -691,23 +694,25 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@roost/editor@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/editor':
-    resolution: {gitHosted: true, integrity: sha512-W4QCcvRhLME/2jgFuWoxiX2Zh/ZvJ2N1YORxzdgl1986Sx/fn7uyN4h4IjSzZj4InU2rh5o0LC+/xo7xiRir3Q==, path: /packages/editor, tarball: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb}
+  '@roost/editor@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/editor':
+    resolution: {gitHosted: true, integrity: sha512-kVeDCZBmoviI5hSXNg3NBVbafymjUM+qdYFPpOnTY++glwYx5ljYikLePEwNlm7aFwfVbmoCF6kj+z0ZqBm0DQ==, path: /packages/editor, tarball: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69}
     version: 0.1.0
     peerDependencies:
       '@codemirror/commands': ^6.11.1
       '@codemirror/lang-json': ^6.0.2
       '@codemirror/lang-xml': ^6.1.0
       '@codemirror/language': ^6.13.1
+      '@codemirror/search': ^6.7.2
       '@codemirror/state': ^6.7.6
       '@codemirror/view': ^6.43.15
       '@lezer/highlight': ^1.2.5
+      '@replit/codemirror-vim': ^6.4.0
       '@roost/ui': '*'
       codemirror: ^6.0.2
       react: ^19.3.1
 
-  '@roost/grid@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/grid':
-    resolution: {gitHosted: true, integrity: sha512-W4QCcvRhLME/2jgFuWoxiX2Zh/ZvJ2N1YORxzdgl1986Sx/fn7uyN4h4IjSzZj4InU2rh5o0LC+/xo7xiRir3Q==, path: /packages/grid, tarball: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb}
+  '@roost/grid@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/grid':
+    resolution: {gitHosted: true, integrity: sha512-kVeDCZBmoviI5hSXNg3NBVbafymjUM+qdYFPpOnTY++glwYx5ljYikLePEwNlm7aFwfVbmoCF6kj+z0ZqBm0DQ==, path: /packages/grid, tarball: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69}
     version: 0.1.0
     peerDependencies:
       '@roost/shortcuts': '*'
@@ -715,28 +720,28 @@ packages:
       '@tanstack/react-virtual': ^3.14.26
       react: ^19.3.1
 
-  '@roost/palette@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/palette':
-    resolution: {gitHosted: true, integrity: sha512-W4QCcvRhLME/2jgFuWoxiX2Zh/ZvJ2N1YORxzdgl1986Sx/fn7uyN4h4IjSzZj4InU2rh5o0LC+/xo7xiRir3Q==, path: /packages/palette, tarball: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb}
+  '@roost/palette@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/palette':
+    resolution: {gitHosted: true, integrity: sha512-kVeDCZBmoviI5hSXNg3NBVbafymjUM+qdYFPpOnTY++glwYx5ljYikLePEwNlm7aFwfVbmoCF6kj+z0ZqBm0DQ==, path: /packages/palette, tarball: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69}
     version: 0.1.0
     peerDependencies:
       react: ^19.3.1
 
-  '@roost/shortcuts@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/shortcuts':
-    resolution: {gitHosted: true, integrity: sha512-W4QCcvRhLME/2jgFuWoxiX2Zh/ZvJ2N1YORxzdgl1986Sx/fn7uyN4h4IjSzZj4InU2rh5o0LC+/xo7xiRir3Q==, path: /packages/shortcuts, tarball: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb}
+  '@roost/shortcuts@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/shortcuts':
+    resolution: {gitHosted: true, integrity: sha512-kVeDCZBmoviI5hSXNg3NBVbafymjUM+qdYFPpOnTY++glwYx5ljYikLePEwNlm7aFwfVbmoCF6kj+z0ZqBm0DQ==, path: /packages/shortcuts, tarball: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69}
     version: 0.1.0
     peerDependencies:
       '@roost/ui': '*'
       react: ^19.3.1
 
-  '@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui':
-    resolution: {gitHosted: true, integrity: sha512-W4QCcvRhLME/2jgFuWoxiX2Zh/ZvJ2N1YORxzdgl1986Sx/fn7uyN4h4IjSzZj4InU2rh5o0LC+/xo7xiRir3Q==, path: /packages/ui, tarball: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb}
+  '@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui':
+    resolution: {gitHosted: true, integrity: sha512-kVeDCZBmoviI5hSXNg3NBVbafymjUM+qdYFPpOnTY++glwYx5ljYikLePEwNlm7aFwfVbmoCF6kj+z0ZqBm0DQ==, path: /packages/ui, tarball: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69}
     version: 0.1.0
     peerDependencies:
       react: ^19.3.1
       zustand: ^5.1.0
 
-  '@roost/updates@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/updates':
-    resolution: {gitHosted: true, integrity: sha512-W4QCcvRhLME/2jgFuWoxiX2Zh/ZvJ2N1YORxzdgl1986Sx/fn7uyN4h4IjSzZj4InU2rh5o0LC+/xo7xiRir3Q==, path: /packages/updates, tarball: https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb}
+  '@roost/updates@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/updates':
+    resolution: {gitHosted: true, integrity: sha512-kVeDCZBmoviI5hSXNg3NBVbafymjUM+qdYFPpOnTY++glwYx5ljYikLePEwNlm7aFwfVbmoCF6kj+z0ZqBm0DQ==, path: /packages/updates, tarball: https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69}
     version: 0.1.0
     peerDependencies:
       '@roost/ui': '*'
@@ -2362,43 +2367,45 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@roost/editor@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/editor(@codemirror/commands@6.11.1)(@codemirror/lang-json@6.0.2)(@codemirror/lang-xml@6.1.0)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/highlight@1.2.5)(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(codemirror@6.0.2)(react@19.3.1)':
+  '@roost/editor@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/editor(@codemirror/commands@6.11.1)(@codemirror/lang-json@6.0.2)(@codemirror/lang-xml@6.1.0)(@codemirror/language@6.13.1)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/highlight@1.2.5)(@replit/codemirror-vim@6.4.0(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15))(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(codemirror@6.0.2)(react@19.3.1)':
     dependencies:
       '@codemirror/commands': 6.11.1
       '@codemirror/lang-json': 6.0.2
       '@codemirror/lang-xml': 6.1.0
       '@codemirror/language': 6.13.1
+      '@codemirror/search': 6.7.2
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.43.15
       '@lezer/highlight': 1.2.5
-      '@roost/ui': https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+      '@replit/codemirror-vim': 6.4.0(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)
+      '@roost/ui': https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       codemirror: 6.0.2
       react: 19.3.1
 
-  '@roost/grid@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/grid(@roost/shortcuts@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/shortcuts(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1))(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@tanstack/react-virtual@3.14.26(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@roost/grid@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/grid(@roost/shortcuts@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/shortcuts(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1))(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@tanstack/react-virtual@3.14.26(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@roost/shortcuts': https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/shortcuts(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1)
-      '@roost/ui': https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+      '@roost/shortcuts': https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/shortcuts(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1)
+      '@roost/ui': https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@tanstack/react-virtual': 3.14.26(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
-  '@roost/palette@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/palette(react@19.3.1)':
+  '@roost/palette@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/palette(react@19.3.1)':
     dependencies:
       react: 19.3.1
 
-  '@roost/shortcuts@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/shortcuts(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1)':
+  '@roost/shortcuts@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/shortcuts(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1)':
     dependencies:
-      '@roost/ui': https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+      '@roost/ui': https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       react: 19.3.1
 
-  '@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
+  '@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
     dependencies:
       react: 19.3.1
       zustand: 5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
 
-  '@roost/updates@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/updates(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
+  '@roost/updates@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/updates(@roost/ui@https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
     dependencies:
-      '@roost/ui': https://codeload.github.com/akyrey/roost/tar.gz/ea3c04b9d136e3d1df239103b61379f0cc4e71bb#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+      '@roost/ui': https://codeload.github.com/akyrey/roost/tar.gz/29f5377dd40b30cf3236a3000ce24537575b8d69#path:/packages/ui(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       react: 19.3.1
       zustand: 5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
 
