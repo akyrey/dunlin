@@ -9,10 +9,8 @@ const schemaTree = (page: Page) => page.getByRole("tree", { name: "Schema tree" 
 test("filter a table by a cell's value and remove the condition", async ({ page }) => {
   await addAndOpenConnection(page, "Data");
   await schemaTree(page).getByRole("button", { name: "people", exact: true }).click();
-  await page.getByRole("gridcell", { name: "Ada" }).click();
-
-  await page.getByRole("button", { name: "Filter by value ▾" }).click();
-  await page.getByRole("menuitem", { name: "name = 'Ada'" }).click();
+  await page.getByRole("gridcell", { name: "Ada" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Filter: name = 'Ada'" }).click();
 
   await expect(page.getByRole("button", { name: "Remove name = 'Ada'" })).toBeVisible();
   await expect(page.getByRole("gridcell", { name: "Grace" })).toBeHidden();

@@ -13,6 +13,7 @@ import { DataGrid, type GridColumn, type GridEditing } from "./DataGrid";
 import {
   type CellPos,
   ColumnPicker,
+  type MenuItem,
   EMPTY_LAYOUT,
   type SelectionRange,
   describeSummary,
@@ -37,8 +38,10 @@ type Props = {
   toolbar?: ReactNode;
   resetKey?: unknown;
   onSelectionChange?: (range: SelectionRange | null) => void;
-  /** The focused cell changed (table data offers "Filter by value" on it). */
+  /** The focused cell changed. */
   onFocusCell?: (cell: CellPos | null) => void;
+  /** The app's items for a cell's context menu, after the grid's own. */
+  cellMenu?: (cell: CellPos) => MenuItem[];
   edit?: GridEditing;
   /** Copy-as and export (task 8.4, 8.5); absent where rows cannot be exported. */
   exportSource?: ExportSource;
@@ -61,6 +64,7 @@ export type ExportSource = {
 /** A result as a grid or as JSON, with the cell viewer for the selected cell (6.9, 6.10, 6.13). */
 export function ResultView({
   layoutKey,
+  cellMenu,
   resetKey,
   onSelectionChange,
   onFocusCell,
@@ -222,6 +226,7 @@ export function ResultView({
               resetKey={resetKey}
               layout={layout}
               onLayoutChange={setLayout}
+              cellMenu={cellMenu}
               // The status bar shows the selection's count and figures (tasks 11.4, 11.11).
               onSelectionSummary={(summary) => {
                 useSelectionSummary

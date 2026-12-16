@@ -225,9 +225,9 @@ Today the workspace shows only the active connection's tabs. The only way to rea
 
 - [x] 11.3 Controlled `layout` with widths, order, hidden and frozen; column picker; drag and menu reorder; freeze through column. Grid tests for each, including copy skipping hidden columns.
 - [x] 11.4 Selection summary: pure function with tests for integers past 2^53, decimals (`≈`), nulls, mixed text, and the cell cap; `onSelectionSummary`.
-- [ ] 11.5 Find bar: plain, case and regex matching on `copyText`, next and previous, scroll to match, invalid regex. Tests.
-- [ ] 11.6 Transposed view, with keyboard navigation and copy. Tests.
-- [ ] 11.7 `cellMenu` context menu hook. Tag a Roost release with 11.3–11.7.
+- [x] 11.5 Find bar: plain, case and regex matching on `copyText`, next and previous, scroll to match, invalid regex. Tests.
+- [x] 11.6 Transposed view, with keyboard navigation and copy. Tests.
+- [x] 11.7 `cellMenu` context menu hook. Tag a Roost release with 11.3–11.7.
 
 ### A. Grid (Dunlin)
 
@@ -310,6 +310,8 @@ Choices made while implementing, without waiting for review. Each says why; chan
 - 11.3 (Dunlin side), 11.9: `ResultView` holds the grid's layout (`useGridLayout`), so the toolbar's Columns picker, "Reset layout", Copy as and Export read it. Hidden columns are left out of "Copy all" and of exporting the rows shown. A whole-table export still writes every column, and the export dialog says so when columns are hidden. A table's data tab passes `layoutKey`, so its layout is saved under `dunlin.layout.<connection id>.<schema>.<table>` (the catalog where there is no schema) and read back without columns that are gone. Query and key results keep their layout only while the same columns are shown; it starts over when a new result has other columns, so hiding `id` in one query does not hide it in the next. Unlike the brief, the saved layout holds no sort and no transposed flag. The sort is part of the table's query, which filter presets already keep, and the transposed view shows one row, so restoring it on the next visit would show a row that may not be there.
 - 11.30: the E2E now also hides a column, closes the table, reopens it and finds the column still hidden.
 - 11.20, found in CI: the server sessions conformance case dropped `end_session` calls part way. Its cancel loop raced the victim's statement in a `select!`, so when the statement ended, a `KILL QUERY` could be dropped between sending and reading the reply. `mysql_async` does not drain a reply left unread on a single connection, so the watcher's following queries each read the previous one's reply. That made an unknown id look accepted, and later made a live session look gone. The loop now awaits each `end_session` to its end and only races the wait between tries. The app never drops a driver call part way (the query timeout cancels and then waits), so this is the test's race, not the app's. MySQL ending a gone session now looks it up first and says "Session N no longer exists", as PostgreSQL does.
+- 11.5, 11.6: the find bar (⌘F while the grid has focus) and the transposed view (the cell menu's "Show this row as a list") are built into the grid in Roost v0.2.0, so Dunlin only lists the find key in its shortcuts as "Find in the loaded rows". The editor's ⌘F is unchanged, since the key follows focus.
+- 11.7: "Filter by this value" is in each cell's context menu in a table's data tab, one item per condition (`Filter: name ≠ 'Grace'`), after the grid's own Copy, Freeze and Hide. The menu offers the same conditions as before (`choicesFor`). The toolbar's "Filter by value" button, which stood in until the grid had a cell menu, is gone, and `ValueFilter.tsx` is now `ConditionChips.tsx`.
 ## Decisions to record
 
 Recorded so far: D-049 (11.8), D-050 (11.19), D-051 (11.22), D-052 (11.26–11.28). When the work confirms them, add entries for the rest: grid layout controlled by the app and saved per table in `localStorage` (11.3, 11.9); column conditions as bound parameters beside the raw filter (11.8); the query timeout enforced by the session manager through cancel (11.19); unlocking writes by reconnecting, never saved (11.22); Vim mode in the shared editor (11.12); the open tabs list shared through Roost, and the open connections bar (11.25, 11.26).

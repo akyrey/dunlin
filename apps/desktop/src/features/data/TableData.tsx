@@ -31,8 +31,8 @@ import { loadFilters, rememberFilter } from "./filterHistory";
 import { LazyFilterEditor } from "./lazyFilter";
 import { describeMatch, followTarget, gridColumns, nextSort, rowKeyOf } from "./model";
 import { currentSettings } from "../settings/settingsStore";
-import { addCondition } from "./conditions";
-import { ConditionChips, type FocusedCell, ValueFilterMenu } from "./ValueFilter";
+import { addCondition, choicesFor } from "./conditions";
+import { ConditionChips } from "./ConditionChips";
 import { Pagination } from "./Pagination";
 import { FilterPresets } from "./FilterPresets";
 import { lazyPanel } from "../../lib/lazyPanel";
@@ -98,7 +98,6 @@ export function TableData({
     conditions: [],
     trail: START,
   });
-  const [focused, setFocused] = useState<{ row: number; col: number } | null>(null);
   const [draft, setDraft] = useState("");
   const [page, setPage] = useState<TablePage | null>(null);
   const [info, setInfo] = useState<TableInfo | null>(null);
@@ -263,11 +262,18 @@ export function TableData({
       changeNow(patch);
     });
   };
-  const focusedCell: FocusedCell | null = (() => {
-    const column = focused ? columns[focused.col] : undefined;
-    const value = focused ? shownRows[focused.row]?.[focused.col] : undefined;
-    return column && value ? { column: column.name, category: column.category, value } : null;
-  })();
+  /** "Filter by this value" in a cell's context menu (tasks 11.7, 11.8). */
+  const filterItems = (cell: { row: number; col: number }) => {
+    const column = columns[cell.col];
+    const value = shownRows[cell.row]?.[cell.col];
+    if (!column || !value) return [];
+    return choicesFor(column.name, column.category, value).map((choice) => ({
+      label: `Filter: ${choice.label}`,
+      onSelect: () => {
+        change({ conditions: addCondition(query.conditions, choice.condition) }, "filter");
+      },
+    }));
+  };
   const applyFilter = (filter: string) => {
     setRecent(rememberFilter(historyKey, filter));
     change({ filter: filter.trim() }, "filter");
@@ -313,12 +319,6 @@ export function TableData({
             </Button>
           )}
         </form>
-        <ValueFilterMenu
-          cell={focusedCell}
-          onAdd={(condition) => {
-            change({ conditions: addCondition(query.conditions, condition) }, "filter");
-          }}
-        />
         <FilterPresets
           connectionId={connectionId}
           tableKey={tableKey(table)}
@@ -442,7 +442,7 @@ export function TableData({
               updateKey: info?.rowKey ?? undefined,
             }}
             onSelectionChange={editing.setSelection}
-            onFocusCell={setFocused}
+            cellMenu={filterItems}
             edit={editing.edit}
             rowOffset={query.offset}
             sort={query.sort}

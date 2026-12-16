@@ -141,14 +141,12 @@ describe("TableData", () => {
     expect(afters().at(-1)).toBe("null");
   });
 
-  it("filters by the focused cell's value and removes the condition again", async () => {
+  it("filters by a cell's value from its context menu and removes the condition again", async () => {
     show("people");
     await screen.findByText(/Rows 1–3/);
-    expect(screen.getByRole("button", { name: /Filter by value/ })).toBeDisabled();
 
-    fireEvent.pointerDown(await screen.findByText("Grace"), { button: 0 });
-    await userEvent.click(screen.getByRole("button", { name: /Filter by value/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "name ≠ 'Grace'" }));
+    fireEvent.contextMenu(await screen.findByText("Grace"));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Filter: name ≠ 'Grace'" }));
 
     await waitFor(() => {
       expect(status()).toHaveTextContent("Rows 1–2");
@@ -168,9 +166,8 @@ describe("TableData", () => {
   it("saves the filter as a preset and applies it again", async () => {
     show("people");
     await screen.findByText(/Rows 1–3/);
-    fireEvent.pointerDown(await screen.findByText("Grace"), { button: 0 });
-    await userEvent.click(screen.getByRole("button", { name: /Filter by value/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "name ≠ 'Grace'" }));
+    fireEvent.contextMenu(await screen.findByText("Grace"));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Filter: name ≠ 'Grace'" }));
     await waitFor(() => {
       expect(status()).toHaveTextContent("Rows 1–2");
     });

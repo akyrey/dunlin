@@ -35,7 +35,8 @@ export type ShortcutId =
   | "grid-edit"
   | "grid-set-null"
   | "grid-delete-rows"
-  | "grid-clear-selection";
+  | "grid-clear-selection"
+  | "grid-find";
 
 export type Shortcut = KitShortcut<ShortcutId, ShortcutGroup>;
 
@@ -151,6 +152,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
     group: "Grid",
     description: "Clear the selection",
     keys: GRID_KEYS["grid-clear-selection"],
+  },
+  {
+    id: "grid-find",
+    group: "Grid",
+    description: "Find in the loaded rows",
+    keys: GRID_KEYS["grid-find"],
   },
 ];
 
