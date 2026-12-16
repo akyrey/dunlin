@@ -223,7 +223,7 @@ Today the workspace shows only the active connection's tabs. The only way to rea
 
 ### A. Grid (Roost)
 
-- [ ] 11.3 Controlled `layout` with widths, order, hidden and frozen; column picker; drag and menu reorder; freeze through column. Grid tests for each, including copy skipping hidden columns.
+- [x] 11.3 Controlled `layout` with widths, order, hidden and frozen; column picker; drag and menu reorder; freeze through column. Grid tests for each, including copy skipping hidden columns.
 - [x] 11.4 Selection summary: pure function with tests for integers past 2^53, decimals (`≈`), nulls, mixed text, and the cell cap; `onSelectionSummary`.
 - [ ] 11.5 Find bar: plain, case and regex matching on `copyText`, next and previous, scroll to match, invalid regex. Tests.
 - [ ] 11.6 Transposed view, with keyboard navigation and copy. Tests.
@@ -232,7 +232,7 @@ Today the workspace shows only the active connection's tabs. The only way to rea
 ### A. Grid (Dunlin)
 
 - [x] 11.8 `ColumnCondition` in `TablePageRequest`; SQL built in `dbc-core` with bound values and escaped `LIKE`. Unit tests per op and dialect; conformance case that `%` and `_` in a value match literally. Chips and the "Filter by this value" menu in `TableData`.
-- [ ] 11.9 Layout memory per table in `localStorage` with stale-column cleanup; filter presets (store migration, commands, menu). Tests.
+- [x] 11.9 Layout memory per table in `localStorage` with stale-column cleanup; filter presets (store migration, commands, menu). Tests.
 - [x] 11.10 Copy as `UPDATE` (rows with a key only) and Markdown export/copy. Unit tests with awkward values, as in 8.1.
 - [x] 11.11 Status bar summary and go to page (with the D-033 cursor rules above). Tests.
 
@@ -265,7 +265,7 @@ Today the workspace shows only the active connection's tabs. The only way to rea
 
 ### End to end
 
-- [ ] 11.30 E2E: filter by a cell value, hide a column, reopen the table and find the layout kept; run a statement from the gutter; time out a slow query; unlock and relock a read-only connection; with two connections open, switch with the bar and with ⌘E, and find each connection's tabs as they were left.
+- [x] 11.30 E2E: filter by a cell value, hide a column, reopen the table and find the layout kept; run a statement from the gutter; time out a slow query; unlock and relock a read-only connection; with two connections open, switch with the bar and with ⌘E, and find each connection's tabs as they were left.
 
 ## Notes from implementation
 
@@ -307,6 +307,8 @@ Choices made while implementing, without waiting for review. Each says why; chan
 - 11.2: done in Roost; its `SPIKE-11.2.md` holds the details. Frozen columns work with TanStack Virtual when the virtualiser is given only the unfrozen columns, with `scrollMargin` and `scrollPaddingStart` set to the row-number and frozen width (the brief said it would "skip" the frozen indexes). `@replit/codemirror-vim` 6.4.0 fits Roost's CodeMirror versions. It must come before `basicSetup`: its keys are a `keydown` handler, and every keymap runs from one handler where the first keymap sits, so `Prec` does not order them against Vim. App keymaps stay at `Prec.highest` for `basicSetup`'s sake. On macOS every ⌘ shortcut works in every Vim mode. Off macOS, Vim takes these keys before any keymap: ⌃D ⌃U ⌃V ⌃R ⌃O ⌃A ⌃X ⌃E ⌃F ⌃B in normal and visual mode, and ⌃W ⌃U ⌃D ⌃R ⌃C in insert mode. No Dunlin editor shortcut uses them today.
 - 11.4: Dunlin's stand-in summary (`features/grid/summary.ts`) is gone. The grid computes the summary from `valueCells.numeric` (int, uint, float and decimal values give their string; everything else gives none) and reports it through `onSelectionSummary` to the status bar. Dunlin's summary tests now run Roost's `summarize` over Dunlin's adapter. One difference from the stand-in: a whole-number float such as `3` now counts as exact.
 - 11.25: Dunlin uses `OpenTabsList` from `@roost/ui` v0.2.0 and its own copy is gone; the rows, labels and behaviour are the same, and the list's tests live in Roost. Whimbrel's switch is 11.29, in its repository.
+- 11.3 (Dunlin side), 11.9: `ResultView` holds the grid's layout (`useGridLayout`), so the toolbar's Columns picker, "Reset layout", Copy as and Export read it. Hidden columns are left out of "Copy all" and of exporting the rows shown. A whole-table export still writes every column, and the export dialog says so when columns are hidden. A table's data tab passes `layoutKey`, so its layout is saved under `dunlin.layout.<connection id>.<schema>.<table>` (the catalog where there is no schema) and read back without columns that are gone. Query and key results keep their layout only while the same columns are shown; it starts over when a new result has other columns, so hiding `id` in one query does not hide it in the next. Unlike the brief, the saved layout holds no sort and no transposed flag. The sort is part of the table's query, which filter presets already keep, and the transposed view shows one row, so restoring it on the next visit would show a row that may not be there.
+- 11.30: the E2E now also hides a column, closes the table, reopens it and finds the column still hidden.
 ## Decisions to record
 
 Recorded so far: D-049 (11.8), D-050 (11.19), D-051 (11.22), D-052 (11.26–11.28). When the work confirms them, add entries for the rest: grid layout controlled by the app and saved per table in `localStorage` (11.3, 11.9); column conditions as bound parameters beside the raw filter (11.8); the query timeout enforced by the session manager through cancel (11.19); unlocking writes by reconnecting, never saved (11.22); Vim mode in the shared editor (11.12); the open tabs list shared through Roost, and the open connections bar (11.25, 11.26).

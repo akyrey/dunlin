@@ -24,13 +24,23 @@ type Props = {
   rows: Value[][];
   /** The selected cells; everything when nothing is selected. */
   selection: SelectionRange | null;
+  /** The columns the grid shows, in display order: "Copy all" copies these. */
+  shownColumns?: readonly number[];
   insertTable: TableRef;
   /** The row key's columns, where rows can be addressed; offers SQL UPDATE (task 11.10). */
   updateKey?: readonly string[];
 };
 
 /** Copies the selection, or all rows, in a format (task 8.5). Ctrl/⌘+C in the grid copies TSV. */
-export function CopyAs({ sessionId, columns, rows, selection, insertTable, updateKey }: Props) {
+export function CopyAs({
+  sessionId,
+  columns,
+  rows,
+  selection,
+  shownColumns,
+  insertTable,
+  updateKey,
+}: Props) {
   const id = useId();
   const [status, setStatus] = useState<string | null>(null);
 
@@ -38,7 +48,7 @@ export function CopyAs({ sessionId, columns, rows, selection, insertTable, updat
     const range = selection ?? {
       top: 0,
       bottom: rows.length - 1,
-      columns: columns.map((_, i) => i),
+      columns: shownColumns ? [...shownColumns] : columns.map((_, i) => i),
     };
     const picked = rows
       .slice(range.top, range.bottom + 1)

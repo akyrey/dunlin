@@ -38,6 +38,8 @@ type Props = {
   rows: Value[][];
   /** Offered when the rows come from a table view. */
   table?: TableSource;
+  /** Columns hidden in the grid: left out of the rows shown, written by a table export. */
+  hiddenColumns?: number;
   onClose: () => void;
 };
 
@@ -48,7 +50,15 @@ type State =
   | { phase: "failed"; error: AppError };
 
 /** Export the rows shown or the whole table to a file (task 8.4). */
-export function ExportDialog({ sessionId, name, columns, rows, table, onClose }: Props) {
+export function ExportDialog({
+  sessionId,
+  name,
+  columns,
+  rows,
+  table,
+  hiddenColumns = 0,
+  onClose,
+}: Props) {
   const ids = {
     kind: useId(),
     delimiter: useId(),
@@ -182,6 +192,15 @@ export function ExportDialog({ sessionId, name, columns, rows, table, onClose }:
                 />
                 The {rows.length.toLocaleString("en-US")} rows shown
               </label>
+              {hiddenColumns > 0 && (
+                <p className="text-xs text-zinc-500">
+                  The whole table is written with every column; the rows shown leave out the{" "}
+                  {hiddenColumns === 1
+                    ? "hidden column"
+                    : `${String(hiddenColumns)} hidden columns`}
+                  .
+                </p>
+              )}
             </fieldset>
           )}
           <label className="flex items-center gap-2" htmlFor={ids.kind}>

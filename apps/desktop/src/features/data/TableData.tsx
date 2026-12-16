@@ -22,6 +22,7 @@ import {
 } from "../../ipc";
 import { serialQueue } from "../../lib/serial";
 import { useCompletion } from "../editor/completionStore";
+import { layoutKey } from "../grid/layoutMemory";
 import { ResultView } from "../grid/ResultView";
 import { ChangesBar, EditToolbar } from "../edit/EditBars";
 import { type EditingProfile, useTableEditing } from "../edit/useTableEditing";
@@ -425,6 +426,7 @@ export function TableData({
             columns={columns}
             rows={shownRows}
             resetKey={page}
+            layoutKey={layoutKey(connectionId, table)}
             exportSource={{
               sessionId,
               name: table.name,

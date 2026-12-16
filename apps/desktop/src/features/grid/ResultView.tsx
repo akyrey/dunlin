@@ -10,8 +10,16 @@ import { LazyReadOnlyCode as ReadOnlyCode } from "../editor/lazy";
 const ExportDialog = lazyPanel(async () => (await import("../export/ExportDialog")).ExportDialog);
 const CellViewer = lazyPanel(async () => (await import("./CellViewer")).CellViewer);
 import { DataGrid, type GridColumn, type GridEditing } from "./DataGrid";
-import { type CellPos, type SelectionRange, describeSummary } from "@roost/grid";
+import {
+  type CellPos,
+  ColumnPicker,
+  EMPTY_LAYOUT,
+  type SelectionRange,
+  describeSummary,
+  displayColumns,
+} from "@roost/grid";
 import { useSelectionSummary } from "./summaryStore";
+import { useGridLayout } from "./useGridLayout";
 
 export type ViewMode = "grid" | "json";
 
@@ -34,6 +42,9 @@ type Props = {
   edit?: GridEditing;
   /** Copy-as and export (task 8.4, 8.5); absent where rows cannot be exported. */
   exportSource?: ExportSource;
+  /** Where the column layout is kept between visits (a table's data); without it the layout
+   * lasts while the result is shown. */
+  layoutKey?: string;
 };
 
 export type ExportSource = {
@@ -49,6 +60,7 @@ export type ExportSource = {
 
 /** A result as a grid or as JSON, with the cell viewer for the selected cell (6.9, 6.10, 6.13). */
 export function ResultView({
+  layoutKey,
   resetKey,
   onSelectionChange,
   onFocusCell,
@@ -70,6 +82,10 @@ export function ResultView({
   const [focus, setFocus] = useState<CellPos | null>(null);
   const [selection, setSelection] = useState<SelectionRange | null>(null);
   const [exporting, setExporting] = useState(false);
+  const names = useMemo(() => columns.map((c) => c.name), [columns]);
+  const [layout, setLayout] = useGridLayout(layoutKey, names);
+  // Hidden columns are left out of copying and exporting the rows shown (task 11.3).
+  const shown = useMemo(() => displayColumns(names, layout), [names, layout]);
   const owner = useId();
   useEffect(
     () => () => {
@@ -140,6 +156,7 @@ export function ResultView({
               columns={exportSource.columns}
               rows={rows}
               selection={selection}
+              shownColumns={shown}
               updateKey={exportSource.updateKey}
               insertTable={
                 exportSource.table?.table ??
@@ -160,14 +177,32 @@ export function ResultView({
             </button>
           </>
         )}
+        {mode === "grid" && (
+          <>
+            <ColumnPicker names={names} layout={layout} onLayoutChange={setLayout} />
+            {layout !== EMPTY_LAYOUT && (
+              <button
+                type="button"
+                className="rounded px-2 py-0.5 text-zinc-400 hover:text-zinc-200"
+                title="Show every column in its own place and width"
+                onClick={() => {
+                  setLayout(EMPTY_LAYOUT);
+                }}
+              >
+                Reset layout
+              </button>
+            )}
+          </>
+        )}
         {toolbar}
       </div>
       {exporting && exportSource && (
         <ExportDialog
           sessionId={exportSource.sessionId}
           name={exportSource.name}
-          columns={exportSource.columns}
-          rows={rows}
+          columns={shown.flatMap((i) => exportSource.columns[i] ?? [])}
+          rows={rows.map((row) => shown.map((i) => row[i] ?? { t: "null" as const }))}
+          hiddenColumns={exportSource.columns.length - shown.length}
           table={exportSource.table}
           onClose={() => {
             setExporting(false);
@@ -185,6 +220,8 @@ export function ResultView({
               onSort={onSort}
               onFollow={onFollow}
               resetKey={resetKey}
+              layout={layout}
+              onLayoutChange={setLayout}
               // The status bar shows the selection's count and figures (tasks 11.4, 11.11).
               onSelectionSummary={(summary) => {
                 useSelectionSummary

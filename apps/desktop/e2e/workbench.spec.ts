@@ -20,6 +20,33 @@ test("filter a table by a cell's value and remove the condition", async ({ page 
   await expect(page.getByRole("gridcell", { name: "Grace" })).toBeVisible();
 });
 
+test("hide a column, close the table and find the layout kept", async ({ page }) => {
+  await addAndOpenConnection(page, "Layout");
+  const openPeople = () =>
+    schemaTree(page).getByRole("button", { name: "people", exact: true }).click();
+  await openPeople();
+  const header = page.getByRole("columnheader", { name: /^balance/ });
+  await expect(header).toBeVisible();
+
+  await page.getByRole("button", { name: "Columns" }).click();
+  await page
+    .getByRole("dialog", { name: "Columns" })
+    .getByRole("checkbox", { name: /balance/ })
+    .uncheck();
+  await expect(header).toBeHidden();
+  await page.keyboard.press("Escape");
+
+  await page
+    .getByRole("tablist")
+    .first()
+    .getByRole("button", { name: /^Close .*people/ })
+    .click();
+  await openPeople();
+  await expect(page.getByRole("columnheader", { name: /^name/ })).toBeVisible();
+  await expect(header).toBeHidden();
+  await expect(page.getByRole("button", { name: "Columns (1 hidden)" })).toBeVisible();
+});
+
 test("run a statement from its gutter marker", async ({ page }) => {
   await addAndOpenConnection(page, "People");
   const editor = page.getByLabel("SQL editor");
