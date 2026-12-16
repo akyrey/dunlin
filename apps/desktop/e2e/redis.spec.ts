@@ -32,6 +32,8 @@ test("browse Redis keys and read their values", async ({ page }) => {
   await keys.getByRole("button", { name: "user, 2 keys" }).click();
   await keys.getByRole("button", { name: "user:1" }).click();
   await expect(page.getByRole("gridcell", { name: "Ada" })).toBeVisible();
+  // The key shows beside the list; "Open in tab" gives it a tab of its own.
+  await page.getByRole("button", { name: "Open in tab" }).click();
   await expect(page.getByRole("tab", { name: /user:1/ })).toBeVisible();
 
   // No schema tree, Explain or manual transactions for a key-value store.
@@ -66,7 +68,7 @@ test("edit, create and delete Redis keys after previewing the commands", async (
   await expect(preview).toBeHidden();
   await expect(page.getByRole("gridcell", { name: "Grace" })).toBeVisible();
 
-  // A new key opens in its own tab.
+  // A new key is selected beside the list.
   await page.getByRole("button", { name: "New key" }).click();
   const create = page.getByRole("dialog", { name: "New key" });
   await create.getByLabel("Key name").fill("greeting");
@@ -74,7 +76,7 @@ test("edit, create and delete Redis keys after previewing the commands", async (
   await create.getByRole("button", { name: "Review" }).click();
   await expect(preview.getByLabel("Commands")).toHaveText("SET greeting hello KEEPTTL");
   await preview.getByRole("button", { name: "Apply" }).click();
-  await expect(page.getByRole("tab", { name: /greeting/ })).toBeVisible();
+  await expect(page.getByLabel("New key name")).toHaveValue("greeting");
   await expect(page.getByRole("gridcell", { name: "hello" })).toBeVisible();
 
   // An existing name is refused.
@@ -84,10 +86,9 @@ test("edit, create and delete Redis keys after previewing the commands", async (
   await expect(create.getByRole("alert")).toHaveText(/already exists/);
   await create.getByRole("button", { name: "Cancel" }).click();
 
-  // Deleting closes the tab and drops the key from the list.
+  // Deleting drops the key from the list.
   await page.getByRole("button", { name: "Delete key" }).click();
   await expect(preview.getByLabel("Commands")).toHaveText("DEL greeting");
   await preview.getByRole("button", { name: "Apply" }).click();
-  await expect(page.getByRole("tab", { name: /greeting/ })).toHaveCount(0);
   await expect(keys.getByRole("button", { name: /greeting/ })).toHaveCount(0);
 });

@@ -771,6 +771,26 @@ export function createMockBackend() {
     return null;
   };
 
+  /** A sleeping statement: cancelled by `query_cancel`, or by the connection's timeout. */
+  const sleep = (tabId: string, timeoutSecs: number | null): Promise<never> =>
+    new Promise((_resolve, rejectSleep) => {
+      const timer =
+        timeoutSecs === null
+          ? undefined
+          : setTimeout(() => {
+              sleeping.delete(tabId);
+              const unit = timeoutSecs === 1 ? "second" : "seconds";
+              rejectSleep({
+                code: "query_timed_out",
+                message: `The query was cancelled after ${String(timeoutSecs)} ${unit}, the connection's query timeout`,
+              });
+            }, timeoutSecs * 1000);
+      sleeping.set(tabId, () => {
+        clearTimeout(timer);
+        rejectSleep({ code: "cancelled", message: "canceling statement due to user request" });
+      });
+    });
+
   const execute = (args: QueryExecuteArgs): Promise<QueryResult> => {
     const profile = sessions.get(args.sessionId);
     if (!profile) return reject("not_found", "The session was not found");
@@ -779,13 +799,7 @@ export function createMockBackend() {
       sessions.delete(args.sessionId);
       return reject("tunnel_lost", "The SSH connection was lost");
     }
-    if (SLEEP.test(sql)) {
-      return new Promise((_resolve, rejectSleep) => {
-        sleeping.set(args.tabId, () => {
-          rejectSleep({ code: "cancelled", message: "canceling statement due to user request" });
-        });
-      });
-    }
+    if (SLEEP.test(sql)) return sleep(args.tabId, profile.queryTimeoutSecs);
     if (/FRM/.test(sql))
       return reject("syntax", 'near "FRM": syntax error', { position: sql.indexOf("FRM") });
     if (/^(insert|update|delete|create|drop)/i.test(sql) && profile.readOnly) {
@@ -873,6 +887,18 @@ export function createMockBackend() {
       const info = sessionFor(profile, `s-${profile.id}`);
       sessions.set(info.sessionId, profile);
       return info;
+    },
+    session_writes_set: (a) => {
+      const sessionId = a.sessionId as string;
+      const open = sessions.get(sessionId);
+      if (!open) return reject("not_found", "The session was not found");
+      const profile = profiles.get(open.id);
+      if (!profile?.readOnly) {
+        return reject("invalid_argument", "Only a read-only connection can unlock writes");
+      }
+      const reopened = { ...profile, readOnly: a.unlocked !== true };
+      sessions.set(sessionId, reopened);
+      return sessionFor(reopened, sessionId);
     },
     session_close: (a) => {
       sessions.delete(a.sessionId as string);

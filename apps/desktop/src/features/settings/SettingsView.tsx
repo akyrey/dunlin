@@ -94,8 +94,9 @@ export function SettingsView({ onClose, onShowTrustedHosts }: Props) {
         </>
       }
     >
+      {/* Roost's Modal sets no height limit; the form scrolls so Save stays in reach. */}
       <form
-        className="flex flex-col gap-3 text-sm"
+        className="-mr-2 flex max-h-[65vh] flex-col gap-3 overflow-y-auto pr-2 text-sm"
         onSubmit={(e) => {
           e.preventDefault();
           if (problem === null) void save();
