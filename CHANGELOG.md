@@ -17,6 +17,8 @@ All notable changes to Dunlin. The format follows [Keep a Changelog](https://kee
 - "Filter by value" moved from the table toolbar into each cell's context menu.
 - Copy all and exporting the rows shown leave out hidden columns. Exporting the whole table still writes every column.
 
+## [0.8.1] - 2026-12-17
+
 ### Fixed
 
 - On MySQL and MariaDB, ending a server session that has already gone says "Session N no longer exists", as on PostgreSQL.
