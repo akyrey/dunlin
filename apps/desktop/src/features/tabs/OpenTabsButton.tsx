@@ -1,11 +1,12 @@
 /** The tab strip's count of every open tab, opening the list of them (task 11.28). */
+import { OpenTabsList } from "@roost/ui";
+
 import { useConnections } from "../connections/connectionsStore";
 import { useEditor } from "../editor/editorStore";
 import { useSavedQueries } from "../saved/savedQueriesStore";
 import { useSessions } from "../sessions/sessionsStore";
 import { shortcutLabel } from "../shortcuts/registry";
 import { useWorkspace, workspaceOf } from "../workspace/workspaceStore";
-import { OpenTabsList } from "./OpenTabsList";
 import { useOpenTabs } from "./openTabsStore";
 import { openTabRows, parseRowId, rowId } from "./rows";
 

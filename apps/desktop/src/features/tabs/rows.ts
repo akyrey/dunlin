@@ -3,7 +3,7 @@
 import type { ConnectionProfile, SavedQuery, SessionInfo, TableRef } from "../../ipc";
 import type { EditorTab } from "../editor/editorStore";
 import type { View, Workspace } from "../workspace/workspaceStore";
-import type { OpenTabRow } from "./OpenTabsList";
+import type { OpenTabRow } from "@roost/ui";
 
 export type RowSource = {
   profiles: readonly ConnectionProfile[];
