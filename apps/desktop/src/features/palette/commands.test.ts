@@ -10,6 +10,8 @@ const handlers = (): PaletteHandlers => ({
   refreshSchema: vi.fn(),
   queryStats: vi.fn(),
   serverSessions: vi.fn(),
+  unlockWrites: vi.fn(),
+  lockWrites: vi.fn(),
   disconnect: vi.fn(),
   openConnection: vi.fn(),
   openTable: vi.fn(),
@@ -63,6 +65,48 @@ describe("paletteCommands", () => {
       .find((c) => c.label === "Server sessions")
       ?.run();
     expect(on.serverSessions).toHaveBeenCalledWith(base.sessionId);
+  });
+
+  it("offers to unlock a read-only connection and to lock it again", () => {
+    const profile = sqliteProfile({ readOnly: true });
+    const on = handlers();
+    const labels = (readOnly: boolean) =>
+      paletteCommands(
+        {
+          profiles: [profile],
+          sessions: { [profile.id]: { ...sessionFor(profile), readOnly } },
+          activeConnectionId: profile.id,
+          tables: [],
+          savedQueries: [],
+        },
+        on,
+      );
+
+    labels(true)
+      .find((c) => c.label === "Unlock writes")
+      ?.run();
+    labels(false)
+      .find((c) => c.label === "Lock writes")
+      ?.run();
+
+    expect(on.unlockWrites).toHaveBeenCalledWith(profile.id);
+    expect(on.lockWrites).toHaveBeenCalledWith(profile.id);
+    expect(labels(true).some((c) => c.label === "Lock writes")).toBe(false);
+  });
+
+  it("offers no unlock on a connection that is not read-only", () => {
+    const profile = sqliteProfile();
+    const commands = paletteCommands(
+      {
+        profiles: [profile],
+        sessions: { [profile.id]: sessionFor(profile) },
+        activeConnectionId: profile.id,
+        tables: [],
+        savedQueries: [],
+      },
+      handlers(),
+    );
+    expect(commands.some((c) => /writes/.test(c.label))).toBe(false);
   });
 
   it("offers only app actions and connections without an open session", () => {

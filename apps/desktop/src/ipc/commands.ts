@@ -101,6 +101,11 @@ export const sessionOpen = (connectionId: string): Promise<SessionInfo> =>
 export const sessionClose = (sessionId: string): Promise<void> =>
   call("session_close", { sessionId });
 
+/** Unlocks writes on a read-only connection for this session only, or locks them again. Both
+ * reconnect; the unlock is never saved (task 11.22). */
+export const sessionWritesSet = (sessionId: string, unlocked: boolean): Promise<SessionInfo> =>
+  call("session_writes_set", { sessionId, unlocked });
+
 export const sqlSplit = (sessionId: string, text: string): Promise<StatementRange[]> =>
   call("sql_split", { sessionId, text });
 

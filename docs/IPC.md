@@ -51,6 +51,7 @@ Errors from `session_open` and `connection_test` carry `detail.stage`: `ssh_conn
 | `connection_reorder` | `{ order }`: every connection id once | `ConnectionProfile[]` in the new order; a partial or stale list is `invalid_argument` | 8 |
 | `connection_test` | `{ profile, secrets? }` | `{ serverVersion, latencyMs }` | 1 (`secrets` from 2) |
 | `session_open` | `{ connectionId }` | `SessionInfo` (sessionId, connectionId, driver, capabilities, readOnly, defaultNamespace) | 1 |
+| `session_writes_set` | `{ sessionId, unlocked }` | `SessionInfo` of the session reopened under the same id with the other guard: `unlocked` drops the read-only guard of a read-only connection for this session only, `false` restores it. Nothing is saved. `invalid_argument` when the profile is not read-only, a statement is running or a manual transaction is open; a failed reconnect leaves the session as it was | 11 |
 | `session_close` | `{ sessionId }` | none | 1 |
 | `sql_split` | `{ sessionId, text }` | `StatementRange[]` (UTF-16 start/end, `danger`: why it needs confirmation, or null, and `affected`: for an `UPDATE` or `DELETE`, `{ kind: "select", rows, count }` with the `SELECT`s of the rows it changes, or `{ kind: "refused", reason }`; null for other statements; 11) | 1 |
 | `query_execute` | `{ sessionId, tabId, sql, rowLimit (1..=100000), confirmed? }` | `QueryResult`; `source` names the table when the statement is a plain single-table `SELECT` (see D-027) | 1 |

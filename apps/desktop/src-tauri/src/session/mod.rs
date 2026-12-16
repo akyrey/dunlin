@@ -6,6 +6,7 @@ mod schema;
 mod server_sessions;
 mod timeout;
 mod transaction;
+mod writes;
 
 pub use health::{Health, PING_INTERVAL};
 pub use transaction::TransactionState;

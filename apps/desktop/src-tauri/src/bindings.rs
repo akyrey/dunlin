@@ -79,6 +79,7 @@ fn export_all(dir: &Path) {
     dbc_core::server_sessions::ServerSession::export_all(&config).unwrap();
     dbc_core::server_sessions::EndSession::export_all(&config).unwrap();
     crate::ipc::ServerSessionEndArgs::export_all(&config).unwrap();
+    crate::ipc::SessionWritesArgs::export_all(&config).unwrap();
     SchemaEditPreview::export_all(&config).unwrap();
     SchemaEditResult::export_all(&config).unwrap();
     ApplyResult::export_all(&config).unwrap();

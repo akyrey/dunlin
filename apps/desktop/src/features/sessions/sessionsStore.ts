@@ -1,6 +1,12 @@
 import { create } from "zustand";
 
-import { type SessionHealthEvent, type SessionInfo, sessionClose, sessionOpen } from "../../ipc";
+import {
+  type SessionHealthEvent,
+  type SessionInfo,
+  sessionClose,
+  sessionOpen,
+  sessionWritesSet,
+} from "../../ipc";
 
 type SessionsState = {
   /** Open sessions by connection id. */
@@ -23,6 +29,12 @@ type SessionsState = {
   /** The backend closed this session because its SSH tunnel was lost. */
   markLost: (sessionId: string, message: string) => void;
   dismissNotice: () => void;
+  /** The connection whose "Unlock writes" confirmation is showing. */
+  unlocking: string | null;
+  askUnlock: (connectionId: string | null) => void;
+  /** Unlocks (`true`) or locks writes on a read-only connection's session; rejects with the
+   * backend's error, e.g. while a transaction is open. */
+  setWrites: (connectionId: string, unlocked: boolean) => Promise<void>;
 };
 
 function without<T>(record: Record<string, T>, key: string): Record<string, T> {
@@ -35,6 +47,18 @@ export const useSessions = create<SessionsState>()((set, get) => ({
   notice: null,
   remembered: [],
   unreachable: {},
+  unlocking: null,
+
+  askUnlock: (connectionId) => {
+    set({ unlocking: connectionId });
+  },
+
+  setWrites: async (connectionId, unlocked) => {
+    const session = get().sessions[connectionId];
+    if (!session) return;
+    const reopened = await sessionWritesSet(session.sessionId, unlocked);
+    set({ sessions: { ...get().sessions, [connectionId]: reopened } });
+  },
 
   setHealth: ({ sessionId, status }) => {
     if (status === "tunnel_lost") {

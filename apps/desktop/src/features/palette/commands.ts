@@ -34,6 +34,9 @@ export type PaletteHandlers = {
   refreshSchema: (sessionId: string) => void;
   queryStats: (sessionId: string) => void;
   serverSessions: (sessionId: string) => void;
+  /** Asks to unlock writes on a read-only connection's session. */
+  unlockWrites: (connectionId: string) => void;
+  lockWrites: (connectionId: string) => void;
   disconnect: (connectionId: string) => void;
   openConnection: (profile: ConnectionProfile) => void;
   openTable: (sessionId: string, table: TableRef) => void;
@@ -109,6 +112,7 @@ function actions(context: PaletteContext, on: PaletteHandlers): PaletteCommand[]
           },
         ]
       : []),
+    ...writesCommands(context, active, session, on),
     {
       id: "disconnect",
       group: "Actions",
@@ -119,6 +123,38 @@ function actions(context: PaletteContext, on: PaletteHandlers): PaletteCommand[]
     },
     ...always,
   ];
+}
+
+/** "Unlock writes" or "Lock writes" on a connection whose profile is read-only (task 11.22). */
+function writesCommands(
+  context: PaletteContext,
+  active: string,
+  session: SessionInfo,
+  on: PaletteHandlers,
+): PaletteCommand[] {
+  const profile = context.profiles.find((p) => p.id === active);
+  if (!profile?.readOnly) return [];
+  return session.readOnly
+    ? [
+        {
+          id: "unlock-writes",
+          group: "Actions",
+          label: "Unlock writes",
+          run: () => {
+            on.unlockWrites(active);
+          },
+        },
+      ]
+    : [
+        {
+          id: "lock-writes",
+          group: "Actions",
+          label: "Lock writes",
+          run: () => {
+            on.lockWrites(active);
+          },
+        },
+      ];
 }
 
 const qualified = (table: TableRef): string =>

@@ -105,6 +105,7 @@ export type * from "./SessionHealthEvent";
 export type * from "./SessionIdArgs";
 export type * from "./SessionInfo";
 export type * from "./SessionStatus";
+export type * from "./SessionWritesArgs";
 export type * from "./Settings";
 export type * from "./SettingsSetArgs";
 export type * from "./Snippet";

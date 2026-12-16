@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button, ConfirmDialog, PanelBoundary, SidebarResizer, Toaster, toast } from "@roost/ui";
 import { StatusBar } from "./components/StatusBar";
+import { UnlockWritesDialog } from "./features/sessions/UnlockWritesDialog";
 import { ConnectionForm } from "./features/connections/ConnectionForm";
 import { ConnectionList } from "./features/connections/ConnectionList";
 import { useConnections } from "./features/connections/connectionsStore";
@@ -331,6 +332,7 @@ function AppShell() {
         </main>
       </div>
       <StatusBar profile={activeProfile} session={activeSession} result={activeResult} />
+      <UnlockWritesDialog profiles={profiles} />
       {editing && (
         <ConnectionForm
           initial={editing}

@@ -9,6 +9,7 @@ use tauri::State;
 
 use crate::commands;
 use crate::error::AppError;
+use crate::ipc::SessionWritesArgs;
 use crate::ipc::{
     ApplyResult, CellFullValueArgs, ChangesArgs, TableCountArgs, TablePage, TablePageArgs,
 };
@@ -390,6 +391,18 @@ pub async fn session_query_stats(
     logged(
         "session_query_stats",
         commands::session_query_stats(&state, args),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn session_writes_set(
+    state: State<'_, AppState>,
+    args: SessionWritesArgs,
+) -> Result<SessionInfo, AppError> {
+    logged(
+        "session_writes_set",
+        commands::session_writes_set(&state, args),
     )
     .await
 }

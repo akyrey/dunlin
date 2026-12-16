@@ -46,7 +46,9 @@ pub use schema::{
 };
 pub use schema_edit::{schema_edit_apply, schema_edit_preview};
 pub use server_sessions::{server_session_end, server_sessions};
-pub use sessions::{session_close, session_open, tab_close, tab_namespace, tab_namespace_set};
+pub use sessions::{
+    session_close, session_open, session_writes_set, tab_close, tab_namespace, tab_namespace_set,
+};
 pub use settings::{settings_get, settings_set};
 pub use snippets::{snippet_delete, snippet_list, snippet_save};
 pub use ssh::{ssh_config_hosts, ssh_known_host_remove, ssh_known_hosts_list, ssh_trust_host};

@@ -5,7 +5,7 @@ import { useSessions } from "./sessionsStore";
 
 vi.mock("../../ipc", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../ipc")>();
-  return { ...actual, sessionOpen: vi.fn(), sessionClose: vi.fn() };
+  return { ...actual, sessionOpen: vi.fn(), sessionClose: vi.fn(), sessionWritesSet: vi.fn() };
 });
 
 const session: SessionInfo = sessionFor(sqliteProfile());
@@ -17,6 +17,31 @@ beforeEach(() => {
 });
 
 describe("sessions store", () => {
+  it("replaces the session with the reopened one when writes are unlocked", async () => {
+    const locked = { ...session, readOnly: true };
+    useSessions.setState({ sessions: { c1: locked }, activeConnectionId: "c1" });
+    vi.mocked(ipc.sessionWritesSet).mockResolvedValue({ ...locked, readOnly: false });
+
+    await useSessions.getState().setWrites("c1", true);
+
+    expect(ipc.sessionWritesSet).toHaveBeenCalledWith("s1", true);
+    expect(useSessions.getState().sessions.c1?.readOnly).toBe(false);
+  });
+
+  it("keeps the session as it was when the backend refuses", async () => {
+    const unlocked = { ...session, readOnly: false };
+    useSessions.setState({ sessions: { c1: unlocked }, activeConnectionId: "c1" });
+    vi.mocked(ipc.sessionWritesSet).mockRejectedValue({
+      code: "invalid_argument",
+      message: "Commit or roll back the open transaction first",
+    });
+
+    await expect(useSessions.getState().setWrites("c1", false)).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+    expect(useSessions.getState().sessions.c1).toBe(unlocked);
+  });
+
   it("opens a session once and activates it", async () => {
     vi.mocked(ipc.sessionOpen).mockResolvedValue(session);
 

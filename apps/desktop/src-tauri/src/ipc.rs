@@ -176,6 +176,14 @@ pub struct SessionIdArgs {
     pub session_id: String,
 }
 
+/// Unlocks or locks writes on a read-only connection's session (task 11.22).
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionWritesArgs {
+    pub session_id: String,
+    pub unlocked: bool,
+}
+
 /// Ends another session on the server (task 11.20).
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

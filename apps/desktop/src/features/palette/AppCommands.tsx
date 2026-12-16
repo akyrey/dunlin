@@ -7,6 +7,7 @@ import { queriesFor, useSavedQueries } from "../saved/savedQueriesStore";
 import { useSchema } from "../schema/schemaStore";
 import { disconnect } from "../sessions/disconnect";
 import { useServerSessions } from "../serverSessions/serverSessionsStore";
+import { setWrites } from "../sessions/writes";
 import { useQueryStats } from "../stats/queryStatsStore";
 import { useSessions } from "../sessions/sessionsStore";
 import { useWorkspace } from "../workspace/workspaceStore";
@@ -61,6 +62,10 @@ export function AppCommands(props: Props) {
           serverSessions: (sessionId) => {
             useServerSessions.getState().open(sessionId);
           },
+          unlockWrites: (connectionId) => {
+            useSessions.getState().askUnlock(connectionId);
+          },
+          lockWrites: (connectionId) => void setWrites(connectionId, false),
           disconnect: (connectionId) => {
             void disconnect(connectionId).then((problem) => {
               if (problem) onError(problem);

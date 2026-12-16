@@ -130,7 +130,7 @@ describe("App", () => {
     await openAndRun("Prod", "INSERT INTO people VALUES (4)");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("read-only");
-    expect(screen.getByText("read-only", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "read-only" })).toBeInTheDocument();
   });
 
   it("deletes a connection after confirmation", async () => {

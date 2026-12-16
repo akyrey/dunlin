@@ -103,6 +103,7 @@ pub fn run() -> Result<(), tauri::Error> {
             handlers::session_query_stats,
             handlers::server_sessions,
             handlers::server_session_end,
+            handlers::session_writes_set,
             handlers::schema_edit_preview,
             handlers::schema_edit_apply,
             handlers::export_text,

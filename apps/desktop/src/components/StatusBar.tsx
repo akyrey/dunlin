@@ -1,6 +1,8 @@
 import type { ConnectionProfile, QueryResult, SessionInfo } from "../ipc";
 import { useSelectionSummary } from "../features/grid/summaryStore";
 import { useCursor } from "../features/editor/cursorStore";
+import { useSessions } from "../features/sessions/sessionsStore";
+import { setWrites } from "../features/sessions/writes";
 
 type Props = {
   profile: ConnectionProfile | null;
@@ -22,9 +24,31 @@ export function StatusBar({ profile, session, result }: Props) {
           />
           <span className="text-zinc-200">{profile.name}</span>
           {session?.readOnly && (
-            <span className="rounded bg-amber-900/60 px-1.5 uppercase text-amber-300">
+            <button
+              type="button"
+              className="rounded bg-amber-900/60 px-1.5 uppercase text-amber-300 hover:bg-amber-800/70"
+              title="Unlock writes for this session"
+              onClick={() => {
+                useSessions.getState().askUnlock(session.connectionId);
+              }}
+            >
               read-only
-            </span>
+            </button>
+          )}
+          {session && profile.readOnly && !session.readOnly && (
+            <>
+              <span className="rounded bg-rose-700 px-1.5 font-semibold uppercase text-white">
+                writes unlocked
+              </span>
+              <button
+                type="button"
+                className="rounded px-1.5 text-zinc-200 hover:bg-zinc-800"
+                title="Make this session read-only again"
+                onClick={() => void setWrites(session.connectionId, false)}
+              >
+                Lock
+              </button>
+            </>
           )}
         </span>
       ) : (

@@ -3,6 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { sessionFor, sqliteProfile } from "../test/fixtures";
 import { useSelectionSummary } from "../features/grid/summaryStore";
 import { useCursor } from "../features/editor/cursorStore";
+import userEvent from "@testing-library/user-event";
+
+import { useSessions } from "../features/sessions/sessionsStore";
 import { StatusBar } from "./StatusBar";
 
 describe("StatusBar", () => {
@@ -26,6 +29,26 @@ describe("StatusBar", () => {
     expect(screen.getByText("Local")).toBeInTheDocument();
     expect(screen.getByText("read-only")).toBeInTheDocument();
     expect(screen.getByText("1+ row · 4 ms")).toBeInTheDocument();
+  });
+
+  it("asks to unlock writes from the read-only badge", async () => {
+    const profile = sqliteProfile({ readOnly: true });
+    render(<StatusBar profile={profile} session={sessionFor(profile)} result={null} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "read-only" }));
+
+    expect(useSessions.getState().unlocking).toBe(profile.id);
+    useSessions.getState().askUnlock(null);
+  });
+
+  it("marks an unlocked session and offers to lock it", () => {
+    const profile = sqliteProfile({ readOnly: true });
+    const session = { ...sessionFor(profile), readOnly: false };
+    render(<StatusBar profile={profile} session={session} result={null} />);
+
+    expect(screen.getByText("writes unlocked")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lock" })).toBeInTheDocument();
+    expect(screen.queryByText("read-only")).toBeNull();
   });
 
   it("summarises affected rows", () => {

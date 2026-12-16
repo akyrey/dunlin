@@ -7,8 +7,10 @@ use crate::error::AppError;
 use dbc_core::schema::NamespaceRef;
 
 use crate::ipc::{
-    ConnectionIdArgs, ConnectionSecrets, SessionIdArgs, SessionInfo, TabArgs, TabNamespaceArgs,
+    ConnectionIdArgs, ConnectionSecrets, SessionIdArgs, SessionInfo, SessionWritesArgs, TabArgs,
+    TabNamespaceArgs,
 };
+use crate::session::Session;
 use crate::state::AppState;
 
 /// Opens the tunnel (if any), then the session's metadata connection through it.
@@ -44,6 +46,10 @@ pub async fn session_open(
         )
         .await
         .map_err(connect_error)?;
+    session_info(&session).await
+}
+
+async fn session_info(session: &Session) -> Result<SessionInfo, AppError> {
     Ok(SessionInfo {
         session_id: session.id.clone(),
         connection_id: session.connection_id.clone(),
@@ -52,6 +58,29 @@ pub async fn session_open(
         read_only: session.read_only,
         default_namespace: session.default_namespace().await.map_err(AppError::from)?,
     })
+}
+
+/// Unlocks writes on a read-only connection for this session only, or locks them again
+/// (task 11.22). Both reconnect; nothing is saved, so a new session is read-only again.
+pub async fn session_writes_set(
+    state: &AppState,
+    args: SessionWritesArgs,
+) -> Result<SessionInfo, AppError> {
+    let session = state.sessions.get(&args.session_id).await?;
+    let id = session.connection_id.clone();
+    let saved = state
+        .with_store(move |store| Ok(store.get_connection(&id)?))
+        .await?;
+    if !saved.read_only {
+        return Err(AppError::invalid(
+            "This connection is not read-only; there is nothing to unlock",
+        ));
+    }
+    let reopened = state
+        .sessions
+        .reopen(&args.session_id, !args.unlocked)
+        .await?;
+    session_info(&reopened).await
 }
 
 pub async fn session_close(state: &AppState, args: SessionIdArgs) -> Result<(), AppError> {
