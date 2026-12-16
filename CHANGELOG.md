@@ -10,7 +10,7 @@ All notable changes to Dunlin. The format follows [Keep a Changelog](https://kee
 - A table remembers its column layout (widths, order, hidden and frozen columns) the next time you open it.
 - Right-click a cell for Copy, Freeze through this column, Hide column, Show this row as a list, and, in a table's data, Filter by its value.
 - Find in the loaded rows with ⌘F while the grid has focus: plain text, match case or a regular expression.
-- Vim mode now also applies to the cell viewer and the Redis value editors, not only the SQL editor.
+- Vim mode now also applies to editing a value in the cell viewer, not only to the SQL editor.
 
 ### Changed
 
