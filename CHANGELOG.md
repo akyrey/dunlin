@@ -8,6 +8,10 @@ All notable changes to Dunlin. The format follows [Keep a Changelog](https://kee
 
 - On MySQL, ending a server session that has already gone now says so, instead of reporting success.
 
+### Security
+
+- Updated `serde_json` (RUSTSEC-2026-0649, -0650, -0659), `curve25519-dalek` (RUSTSEC-2026-0620) and `p521` (RUSTSEC-2026-0662) to their patched releases.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added
