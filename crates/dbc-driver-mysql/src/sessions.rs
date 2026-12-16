@@ -1,7 +1,7 @@
 //! Other sessions on the server, from `information_schema.PROCESSLIST` (task 11.20).
 
-use dbc_core::DbError;
 use dbc_core::server_sessions::{EndSession, ServerSession, numeric_id};
+use dbc_core::{DbError, DbErrorCode};
 use mysql_async::Conn;
 use mysql_async::prelude::Queryable;
 
@@ -36,9 +36,22 @@ pub(crate) async fn list(conn: &mut Conn) -> Result<Vec<ServerSession>, DbError>
 }
 
 /// `KILL QUERY id` or `KILL id`. `KILL` takes no parameter, so the id is parsed as an unsigned
-/// integer and rendered as one; it is never taken as text.
+/// integer and rendered as one; it is never taken as text. MySQL 9 accepts `KILL QUERY` for an
+/// id that does not exist (MariaDB refuses it), so the session is looked up first.
 pub(crate) async fn end(conn: &mut Conn, id: &str, how: EndSession) -> Result<(), DbError> {
     let id = numeric_id(id)?;
+    let found = rows(
+        conn,
+        "SELECT ID FROM information_schema.PROCESSLIST WHERE ID = ?",
+        vec![id.to_string()],
+    )
+    .await?;
+    if found.is_empty() {
+        return Err(DbError::new(
+            DbErrorCode::Execution,
+            format!("Session {id} no longer exists"),
+        ));
+    }
     let sql = match how {
         EndSession::Cancel => format!("KILL QUERY {id}"),
         EndSession::Terminate => format!("KILL {id}"),
