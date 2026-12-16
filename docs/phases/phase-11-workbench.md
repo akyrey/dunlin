@@ -305,7 +305,7 @@ Choices made while implementing, without waiting for review. Each says why; chan
 
 ## Decisions to record
 
-When the work confirms them, add entries for: grid layout controlled by the app and saved per table in `localStorage` (11.3, 11.9); column conditions as bound parameters beside the raw filter (11.8); the query timeout enforced by the session manager through cancel (11.19); unlocking writes by reconnecting, never saved (11.22); Vim mode in the shared editor (11.12); the open tabs list shared through Roost, and the open connections bar (11.25, 11.26).
+Recorded so far: D-049 (11.8), D-050 (11.19), D-051 (11.22), D-052 (11.26–11.28). When the work confirms them, add entries for the rest: grid layout controlled by the app and saved per table in `localStorage` (11.3, 11.9); column conditions as bound parameters beside the raw filter (11.8); the query timeout enforced by the session manager through cancel (11.19); unlocking writes by reconnecting, never saved (11.22); Vim mode in the shared editor (11.12); the open tabs list shared through Roost, and the open connections bar (11.25, 11.26).
 
 ## Acceptance criteria
 

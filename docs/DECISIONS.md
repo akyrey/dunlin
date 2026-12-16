@@ -302,3 +302,27 @@ Format: context, decision, consequences. Keep entries short.
 **Context.** D-032 put the key list in the left sidebar, replacing the schema tree. It is narrow, so long key names were cut off, and a key's value had to open in a separate tab to be readable.
 **Decision.** A key-value session has a "Keys" view (`View` kind `keys`, one per session) in the workspace. It opens first, and focused, when the session opens; closing it is allowed and a "Browse keys" button above the tab content brings it back. The view is a master-detail split: the key tree with the pattern scan, New key and Load more on the left (40% wide), the selected key's view on the right. A double-click on a key or "Open in tab" opens it in a `key` tab as before. The left sidebar no longer shows keys. Key text and the value editor are larger (the value editor of a string key fills the space), and every value input is a text area with the shared Format and Minify actions (`JsonFormatActions`, also used by the cell viewer when it edits JSON); text that is not JSON is reported inline and left unchanged.
 **Consequences.** The Keys view is not persisted: like every other view, it is opened again when the session opens. The scan (pattern and keys) lives in the keys store, so it survives switching connections and reopening the view; the selection and open folders do not. A rename or delete in the detail pane updates the selection and closes the key's own tab, if it has one.
+
+## D-049 Column conditions are bound parameters beside the raw filter (2026-12-16)
+
+**Context.** Phase 11 adds "Filter by this value" to table data. Typing the value into the raw `WHERE` filter would put cell text into SQL, and a value with `%`, `_` or a quote would match more than itself.
+**Decision.** `TablePageRequest` carries `ColumnCondition`s (column, operator, optional value) next to the raw filter. `dbc-core` builds them: the column through `Dialect::quote_identifier`, the value as a bound parameter, and `LIKE` patterns escaped so `%` and `_` match literally. Pattern operators bind as text. Conditions are ANDed with the raw filter, and also apply to counts and to "Export the whole table". A cut-short text value offers only "starts with" and "contains".
+**Consequences.** `LIKE` keeps each server's case rules (case-sensitive on PostgreSQL, the collation's on MySQL, ASCII case-insensitive on SQLite).
+
+## D-050 The query timeout is enforced by the session manager through cancel (2026-12-16)
+
+**Context.** Phase 11 adds an optional per-connection query timeout. Drivers could each set a server-side limit, but the servers' limits differ in scope and wording, and Redis has none.
+**Decision.** `query_timeout_secs` lives on the profile (1 to 86 400, empty for none). The session starts a timer around a timed statement and, when it fires, calls the connection's own cancel handle (D-017). A statement that then ends `cancelled` is reported as `query_timed_out` with the seconds in the message; one that finishes anyway keeps its result. Editor statements, `table_page` and `table_count` are timed. Exports, imports, Explain analyze, full cell values, applying edits and `use_namespace` are not. The value is read when the session opens.
+**Consequences.** No driver change; the timeout works wherever cancel works. A changed timeout applies to the next session.
+
+## D-051 Unlocking writes reconnects the session and is never saved (2026-12-16)
+
+**Context.** A read-only connection sometimes needs one deliberate write. Editing the profile to drop read-only, and remembering to set it back, is the error the flag exists to prevent.
+**Decision.** The read-only badge in the status bar unlocks writes for the open session after a confirmation naming the connection. Lock needs no confirmation. Because the guard lives in each driver's connection setup (SQLite opens the file read-only), `SessionManager::reopen` replaces the session under the same id with new connections. It connects the new metadata connection first, then moves the tunnel, the tabs' databases and their transaction modes across. It refuses while a statement runs or a transaction is open. The unlocked state is never written to the profile.
+**Consequences.** Reopening the connection, or restarting the app, makes it read-only again. A red "writes unlocked" badge shows while writes are on.
+
+## D-052 Open connections and open tabs are reachable without the sidebar (2026-12-16)
+
+**Context.** With several connections open, getting back to one meant finding it in the sidebar, and a tab of another connection could only be reached through its connection.
+**Decision.** When two or more sessions are open, an open connections bar shows one chip per session, in opening order. ⌘1–⌘9 jump to a chip and ⌃⌘←/→ step through them, with wrapping. ⌘E, the tab strip's count button and the palette's "Find an open tab" open a searchable list of every open tab across sessions, grouped by connection with the active one first. Picking a row switches connection and tab. Closing a row goes through that workspace's own close guards. The list is built in Dunlin (`features/tabs/OpenTabsList.tsx`) in the shape of Whimbrel's, to move into `@roost/ui` (task 11.25) so both apps share one.
+**Consequences.** On Windows and Linux ⌃⌘←/→ resolves to Ctrl+Arrow, the word-jump keys; that needs a different binding before a non-mac build ships.
