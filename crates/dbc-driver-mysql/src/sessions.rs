@@ -36,8 +36,9 @@ pub(crate) async fn list(conn: &mut Conn) -> Result<Vec<ServerSession>, DbError>
 }
 
 /// `KILL QUERY id` or `KILL id`. `KILL` takes no parameter, so the id is parsed as an unsigned
-/// integer and rendered as one; it is never taken as text. MySQL 9 accepts `KILL QUERY` for an
-/// id that does not exist (MariaDB refuses it), so the session is looked up first.
+/// integer and rendered as one; it is never taken as text. The session is looked up first, so a
+/// session that has gone is reported the way PostgreSQL's is, not as the server's
+/// "Unknown thread id".
 pub(crate) async fn end(conn: &mut Conn, id: &str, how: EndSession) -> Result<(), DbError> {
     let id = numeric_id(id)?;
     let found = rows(

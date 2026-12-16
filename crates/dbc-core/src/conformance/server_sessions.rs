@@ -76,21 +76,23 @@ async fn cancel_other(
     let statement = harness.slow_statement();
     let options = ExecuteOptions::default();
     let run = victim.execute(&statement, &options);
-    let cancel_loop = async {
-        // Cancelling before the statement starts may be a no-op, so keep trying.
-        loop {
-            tokio::time::sleep(CANCEL_RETRY).await;
-            if let Err(e) = watcher.end_session(victim_id, EndSession::Cancel).await {
-                return e;
-            }
+    tokio::pin!(run);
+    let deadline = tokio::time::Instant::now() + CANCEL_DEADLINE * 5;
+    let outcome = loop {
+        tokio::select! {
+            outcome = &mut run => break outcome,
+            () = tokio::time::sleep(CANCEL_RETRY) => {}
         }
-    };
-    let outcome = tokio::select! {
-        outcome = run => outcome,
-        error = cancel_loop => return Err(fail("sessions cancel", error.to_string())),
-        () = tokio::time::sleep(CANCEL_DEADLINE * 5) => {
+        if tokio::time::Instant::now() >= deadline {
             return Err(fail("sessions cancel", "the statement was not cancelled"));
         }
+        // Cancelling before the statement starts may be a no-op, so keep trying. Each call is
+        // awaited to its end, never dropped part way: a dropped call can leave its reply unread
+        // on the watcher's connection, and the watcher's next call would read that reply.
+        watcher
+            .end_session(victim_id, EndSession::Cancel)
+            .await
+            .map_err(|e| fail("sessions cancel", e.to_string()))?;
     };
     let code = outcome.err().map(|e| e.code);
     ensure(

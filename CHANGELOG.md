@@ -6,7 +6,7 @@ All notable changes to Dunlin. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
-- On MySQL, ending a server session that has already gone now says so, instead of reporting success.
+- On MySQL and MariaDB, ending a server session that has already gone says "Session N no longer exists", as on PostgreSQL.
 
 ### Security
 
