@@ -52,7 +52,7 @@ Errors from `session_open` and `connection_test` carry `detail.stage`: `ssh_conn
 | `connection_test` | `{ profile, secrets? }` | `{ serverVersion, latencyMs }` | 1 (`secrets` from 2) |
 | `session_open` | `{ connectionId }` | `SessionInfo` (sessionId, connectionId, driver, capabilities, readOnly, defaultNamespace) | 1 |
 | `session_close` | `{ sessionId }` | none | 1 |
-| `sql_split` | `{ sessionId, text }` | `StatementRange[]` (UTF-16 start/end, and `danger`: why it needs confirmation, or null) | 1 |
+| `sql_split` | `{ sessionId, text }` | `StatementRange[]` (UTF-16 start/end, `danger`: why it needs confirmation, or null, and `affected`: for an `UPDATE` or `DELETE`, `{ kind: "select", rows, count }` with the `SELECT`s of the rows it changes, or `{ kind: "refused", reason }`; null for other statements; 11) | 1 |
 | `query_execute` | `{ sessionId, tabId, sql, rowLimit (1..=100000), confirmed? }` | `QueryResult`; `source` names the table when the statement is a plain single-table `SELECT` (see D-027) | 1 |
 | `connections_export` | `{ path, ids? }` | number written: a JSON file `{ format: "dunlin-connections", version: 1, connections: ConnectionDraft[] }` without ids or secrets | after v1 |
 | `connections_import` | `{ path }` | `ImportReport { imported: ConnectionProfile[], skipped: string[] }`: every valid entry becomes a new connection; invalid ones are listed as `name: reason`; another format or a newer version is `invalid_argument` | after v1 |

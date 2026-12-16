@@ -13,8 +13,8 @@ use dbc_core::sql::StatementClass;
 use dbc_store::ConnectionDraft;
 use dunlin_lib::commands::{self, MAX_ROW_LIMIT};
 use dunlin_lib::ipc::{
-    ConnectionIdArgs, ConnectionSaveArgs, ConnectionTestArgs, QueryExecuteArgs, QueryOutcome,
-    QueryResult, SessionIdArgs, SqlSplitArgs, StatementRange, TabArgs,
+    AffectedRows, ConnectionIdArgs, ConnectionSaveArgs, ConnectionTestArgs, QueryExecuteArgs,
+    QueryOutcome, QueryResult, SessionIdArgs, SqlSplitArgs, StatementRange, TabArgs,
 };
 
 fn rows(result: QueryResult) -> (Vec<Vec<WireValue>>, bool) {
@@ -306,12 +306,17 @@ async fn split_returns_utf16_ranges() {
             StatementRange {
                 start: 0,
                 end: 11,
-                danger: None
+                danger: None,
+                affected: None,
             },
             StatementRange {
                 start: 13,
                 end: 26,
-                danger: Some("DELETE without WHERE affects every row".into())
+                danger: Some("DELETE without WHERE affects every row".into()),
+                affected: Some(AffectedRows::Select {
+                    rows: "SELECT * FROM t".into(),
+                    count: "SELECT COUNT(*) FROM t".into(),
+                }),
             }
         ]
     );

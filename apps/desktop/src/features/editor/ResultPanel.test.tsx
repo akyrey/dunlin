@@ -45,7 +45,7 @@ const truncated: QueryResult = {
 };
 
 function statement(sql: string, start: number, patch: Partial<StatementRun>): StatementRun {
-  const [base] = toStatements(sql, [{ start: 0, end: sql.length, danger: null }]);
+  const [base] = toStatements(sql, [{ start: 0, end: sql.length, danger: null, affected: null }]);
   if (!base) throw new Error("no statement");
   return { ...base, start, end: start + sql.length, ...patch };
 }

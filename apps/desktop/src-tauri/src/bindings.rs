@@ -27,7 +27,7 @@ use crate::ipc::{
 
 use crate::ipc::{ExportDone, ExportProgress, ExportResultArgs, ExportTableArgs, ExportTextArgs};
 
-use crate::ipc::{PlanReport, QueryExplainAnalyzeArgs};
+use crate::ipc::{AffectedRows, PlanReport, QueryExplainAnalyzeArgs};
 use crate::ipc::{SavedQueryIdArgs, SavedQuerySaveArgs, SettingsSetArgs};
 use crate::ipc::{SchemaEditArgs, SchemaEditPreview, SchemaEditResult};
 use dbc_store::{SavedQuery, Settings};
@@ -54,6 +54,7 @@ fn export_all(dir: &Path) {
     SessionIdArgs::export_all(&config).unwrap();
     SqlSplitArgs::export_all(&config).unwrap();
     StatementRange::export_all(&config).unwrap();
+    AffectedRows::export_all(&config).unwrap();
     QueryExecuteArgs::export_all(&config).unwrap();
     TabArgs::export_all(&config).unwrap();
     TabNamespaceArgs::export_all(&config).unwrap();

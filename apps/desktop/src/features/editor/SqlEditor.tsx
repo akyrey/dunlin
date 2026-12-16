@@ -53,6 +53,8 @@ type Props = {
   onCancel: () => void;
   onSave: () => void;
   onFormatError: (message: string) => void;
+  /** The cursor moved (UTF-16 offset of the selection head). */
+  onCursor?: (head: number) => void;
   handleRef: RefObject<EditorHandle | null>;
 };
 
@@ -264,6 +266,9 @@ export function SqlEditor(props: Props) {
           }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) callbacks.current.onChange(update.state.doc.toString());
+            if (update.selectionSet || update.docChanged) {
+              callbacks.current.onCursor?.(update.state.selection.main.head);
+            }
             // The status bar shows the cursor only while this editor has focus (task 11.14).
             if (update.view.hasFocus) {
               if (update.selectionSet || update.docChanged || update.focusChanged) {

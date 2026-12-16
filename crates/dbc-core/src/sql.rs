@@ -1,11 +1,13 @@
 //! Lexer-level SQL utilities: statement splitting and classification.
 
+mod affected;
 mod classify;
 pub mod definition;
 pub mod lexer;
 mod source;
 mod split;
 
+pub use affected::{AffectedPreview, affected_preview};
 pub use classify::{Classification, Danger, StatementClass, classify};
 pub use source::{Ident, SourceColumns, SourceTable, single_table_source};
 pub use split::{StatementRange, split};

@@ -44,10 +44,21 @@ function split(text: string): StatementRange[] {
     const leading = part.length - part.trimStart().length;
     const trimmed = part.trim();
     if (trimmed) {
-      const danger = /^delete from \w+$/i.test(trimmed)
-        ? "DELETE without WHERE affects every row"
+      const whole = /^delete from (\w+)$/i.exec(trimmed);
+      const danger = whole ? "DELETE without WHERE affects every row" : null;
+      const affected = whole
+        ? {
+            kind: "select" as const,
+            rows: `SELECT * FROM ${whole[1] ?? ""}`,
+            count: `SELECT COUNT(*) FROM ${whole[1] ?? ""}`,
+          }
         : null;
-      ranges.push({ start: start + leading, end: start + leading + trimmed.length, danger });
+      ranges.push({
+        start: start + leading,
+        end: start + leading + trimmed.length,
+        danger,
+        affected,
+      });
     }
     start += part.length + 1;
   }
@@ -228,6 +239,39 @@ describe("running", () => {
     await useEditor.getState().confirm(tabId);
 
     expect(tab().confirmation).toBeNull();
+    expect(queryExecute).not.toHaveBeenCalled();
+  });
+
+  it("previews the rows of a write from its confirmation without running the write", async () => {
+    useEditor.getState().setText(tabId, "SELECT 1; DELETE FROM a");
+    await useEditor.getState().run(tabId, cursor(12), "statement");
+    expect(tab().confirmation?.statements[0]?.affected?.kind).toBe("select");
+
+    await useEditor.getState().previewAffected(tabId, 12);
+
+    expect(executed()).toEqual(["SELECT * FROM a", "SELECT COUNT(*) FROM a"]);
+    expect(queryExecute.mock.calls.every(([args]) => args.confirmed === undefined)).toBe(true);
+    expect(tab().confirmation).toBeNull();
+    expect(tab().shown).toBe(0);
+  });
+
+  it("says why a statement can't be previewed", async () => {
+    useEditor.getState().setText(tabId, "SELECT 1");
+    await useEditor.getState().previewAffected(tabId, 0);
+    expect(tab().notice?.message).toMatch(/UPDATE or DELETE/);
+
+    sqlSplit.mockResolvedValueOnce([
+      {
+        start: 0,
+        end: 8,
+        danger: null,
+        affected: { kind: "refused", reason: "A write that joins tables can't be previewed" },
+      },
+    ]);
+    useEditor.getState().setText(tabId, "UPDATE x");
+    await useEditor.getState().previewAffected(tabId, 0);
+
+    expect(tab().notice?.message).toBe("A write that joins tables can't be previewed");
     expect(queryExecute).not.toHaveBeenCalled();
   });
 

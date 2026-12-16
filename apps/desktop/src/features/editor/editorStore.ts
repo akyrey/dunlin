@@ -116,6 +116,9 @@ type EditorState = {
   run: (tabId: string, selection: Selection, mode: RunMode) => Promise<void>;
   /** Runs the statements waiting in the confirmation, with the dangerous ones confirmed. */
   confirm: (tabId: string) => Promise<void>;
+  /** Shows the rows the `UPDATE` or `DELETE` at `head` would change, and how many, without
+   * running it (task 11.21). The write's confirmation, if open, is dismissed. */
+  previewAffected: (tabId: string, head: number) => Promise<void>;
   dismissConfirmation: (tabId: string) => void;
   cancel: (tabId: string) => Promise<void>;
   /** Runs one statement of the last run again, in place (after its rows were edited). */
@@ -573,6 +576,37 @@ export const useEditor = create<EditorState>()((set, get) => {
       const pending = get().tabs[tabId]?.confirmation;
       if (!pending) return;
       await execute(tabId, pending.statements, true);
+    },
+
+    previewAffected: async (tabId, head) => {
+      const tab = get().tabs[tabId];
+      if (!tab || tab.running) return;
+      let ranges: StatementRange[];
+      try {
+        ranges = await get().updateSplit(tabId);
+      } catch (caught) {
+        update(tabId, { notice: toAppError(caught) });
+        return;
+      }
+      const [write] = plan(tab.text, { from: head, to: head, head }, "statement", ranges);
+      const affected = write?.affected;
+      if (!write || affected?.kind !== "select") {
+        const message =
+          affected?.kind === "refused"
+            ? affected.reason
+            : "Put the cursor in an UPDATE or DELETE to preview the rows it changes";
+        update(tabId, { notice: { code: "invalid_argument", message } });
+        return;
+      }
+      // The SELECTs sit at the write's place, so its highlight stays; they never run the write.
+      const select = (sql: string): StatementRun => ({
+        ...write,
+        sql,
+        danger: null,
+        affected: null,
+      });
+      await execute(tabId, [select(affected.rows), select(affected.count)], false);
+      update(tabId, { shown: 0 });
     },
 
     dismissConfirmation: (tabId) => {

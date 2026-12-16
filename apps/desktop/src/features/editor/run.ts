@@ -1,5 +1,5 @@
 /** What a run is made of, and how the statements to run are chosen (tasks 5.5, 5.6). Pure. */
-import type { AppError, QueryResult, StatementRange } from "../../ipc";
+import type { AffectedRows, AppError, QueryResult, StatementRange } from "../../ipc";
 import { statementAt } from "../../lib/text";
 
 export type Selection = { from: number; to: number; head: number };
@@ -17,6 +17,8 @@ export type StatementRun = {
   end: number;
   /** Why it needs confirmation, from `sql_split`. */
   danger: string | null;
+  /** For an `UPDATE` or `DELETE`: the `SELECT` of the rows it changes, or why there is none. */
+  affected: AffectedRows | null;
   status: StatementStatus;
   result: QueryResult | null;
   error: AppError | null;
@@ -43,6 +45,7 @@ export function toStatements(text: string, ranges: StatementRange[], offset = 0)
     start: range.start + offset,
     end: range.end + offset,
     danger: range.danger,
+    affected: range.affected,
     status: "pending",
     result: null,
     error: null,

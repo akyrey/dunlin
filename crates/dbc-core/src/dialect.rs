@@ -37,6 +37,11 @@ pub trait Dialect: Send + Sync {
         crate::sql::classify(statement, self.splitter_rules())
     }
 
+    /// The `SELECT` that shows the rows an `UPDATE` or `DELETE` would change (task 11.21).
+    fn affected_preview(&self, statement: &str) -> Option<crate::sql::AffectedPreview> {
+        crate::sql::affected_preview(statement, self.splitter_rules())
+    }
+
     /// How the database stores an unquoted identifier: PostgreSQL lowercases it; the others
     /// keep it as written.
     fn fold_identifier(&self, name: &str) -> String {

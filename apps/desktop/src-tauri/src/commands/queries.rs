@@ -7,8 +7,8 @@ use dbc_core::sql::{self, StatementClass, byte_to_utf16};
 
 use crate::error::AppError;
 use crate::ipc::{
-    QueryExecuteArgs, QueryOutcome, QueryResult, SqlSplitArgs, StatementRange, TabArgs,
-    TransactionFinishArgs, TransactionModeArgs,
+    AffectedRows, QueryExecuteArgs, QueryOutcome, QueryResult, SqlSplitArgs, StatementRange,
+    TabArgs, TransactionFinishArgs, TransactionModeArgs,
 };
 use crate::session::{Session, TransactionState};
 use crate::state::AppState;
@@ -25,14 +25,21 @@ pub async fn sql_split(
         .dialect
         .split(&args.text)
         .into_iter()
-        .map(|r| StatementRange {
-            start: byte_to_utf16(&args.text, r.start),
-            end: byte_to_utf16(&args.text, r.end),
-            danger: args
-                .text
-                .get(r.start..r.end)
-                .and_then(|statement| session.dialect.classify(statement).danger)
-                .map(|danger| danger.reason().to_owned()),
+        .map(|r| {
+            let statement = args.text.get(r.start..r.end).unwrap_or_default();
+            StatementRange {
+                start: byte_to_utf16(&args.text, r.start),
+                end: byte_to_utf16(&args.text, r.end),
+                danger: session
+                    .dialect
+                    .classify(statement)
+                    .danger
+                    .map(|danger| danger.reason().to_owned()),
+                affected: session
+                    .dialect
+                    .affected_preview(statement)
+                    .map(AffectedRows::from),
+            }
         })
         .collect();
     Ok(ranges)

@@ -6,6 +6,8 @@ type Props = {
   connectionName: string;
   connectionColor: string | null;
   onConfirm: () => void;
+  /** Previews the rows of the write that starts at this offset instead of running it. */
+  onPreview?: (start: number) => void;
   onCancel: () => void;
 };
 
@@ -15,9 +17,16 @@ export function DangerDialog({
   connectionName,
   connectionColor,
   onConfirm,
+  onPreview,
   onCancel,
 }: Props) {
   const dangerous = confirmation.statements.filter((s) => s.danger !== null);
+  // Only for a single statement: a preview replaces the run, so nothing else in it would run.
+  const [only] = confirmation.statements;
+  const previewable =
+    onPreview && confirmation.statements.length === 1 && only?.affected?.kind === "select"
+      ? only
+      : null;
   const total = confirmation.statements.length;
   const title =
     dangerous.length === 1
@@ -32,6 +41,15 @@ export function DangerDialog({
           <Button onClick={onCancel} autoFocus>
             Cancel
           </Button>
+          {previewable && onPreview && (
+            <Button
+              onClick={() => {
+                onPreview(previewable.start);
+              }}
+            >
+              Preview affected rows
+            </Button>
+          )}
           <Button variant="danger" onClick={onConfirm}>
             {total === 1 ? "Run anyway" : `Run all ${total}`}
           </Button>

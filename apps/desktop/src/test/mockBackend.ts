@@ -138,10 +138,21 @@ function split(text: string): StatementRange[] {
     const leading = part.length - part.trimStart().length;
     const trimmed = part.trim();
     if (trimmed) {
-      const danger = /^delete from \w+$/i.test(trimmed)
-        ? "DELETE without WHERE affects every row"
+      const whole = /^delete from (\w+)$/i.exec(trimmed);
+      const danger = whole ? "DELETE without WHERE affects every row" : null;
+      const affected = whole
+        ? {
+            kind: "select" as const,
+            rows: `SELECT * FROM ${whole[1] ?? ""}`,
+            count: `SELECT COUNT(*) FROM ${whole[1] ?? ""}`,
+          }
         : null;
-      ranges.push({ start: start + leading, end: start + leading + trimmed.length, danger });
+      ranges.push({
+        start: start + leading,
+        end: start + leading + trimmed.length,
+        danger,
+        affected,
+      });
     }
     start += part.length + 1;
   }

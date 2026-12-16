@@ -37,7 +37,9 @@ const result = (statementClass: QueryResult["statementClass"]): QueryResult => (
   source: null,
 });
 
-const whole = (text: string): StatementRange[] => [{ start: 0, end: text.length, danger: null }];
+const whole = (text: string): StatementRange[] => [
+  { start: 0, end: text.length, danger: null, affected: null },
+];
 const cursor = { from: 0, to: 0, head: 0 };
 const tab = (tabId: string) => {
   const state = useEditor.getState().tabs[tabId];

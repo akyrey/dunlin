@@ -1,8 +1,13 @@
 import { toast, Button, ConfirmDialog } from "@roost/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { type ConnectionProfile, type SessionInfo, toAppError } from "../../ipc";
-import type { Span } from "../../lib/text";
+import {
+  type ConnectionProfile,
+  type SessionInfo,
+  type StatementRange,
+  toAppError,
+} from "../../ipc";
+import { type Span, statementAt } from "../../lib/text";
 import { HistoryPanel } from "../history/HistoryPanel";
 import { SaveQueryDialog } from "../saved/SaveQueryDialog";
 import { useSavedQueries } from "../saved/savedQueriesStore";
@@ -36,6 +41,25 @@ function errorSpan(tab: EditorTab): Span | null {
   return { start: failed.errorOffset, end: Math.min(failed.end, failed.errorOffset + word) };
 }
 
+/** Whether the statement at `head` can be previewed, and the button's tooltip saying why. */
+function previewState(
+  ranges: StatementRange[] | null,
+  head: number,
+): { enabled: boolean; title: string } {
+  const affected = ranges ? statementAt(ranges, head)?.affected : null;
+  if (affected?.kind === "select") {
+    return {
+      enabled: true,
+      title: "Show the rows the UPDATE or DELETE under the cursor would change, without running it",
+    };
+  }
+  return {
+    enabled: false,
+    title:
+      affected?.reason ?? "Put the cursor in an UPDATE or DELETE to preview the rows it changes",
+  };
+}
+
 export function EditorPane({ tabId, session, profile }: Props) {
   const tab = useEditor((state) => state.tabs[tabId]);
   const completion = useCompletion((state) => state.completions[session.sessionId]);
@@ -47,6 +71,8 @@ export function EditorPane({ tabId, session, profile }: Props) {
   /** Pending edits of the result are lost if it is replaced or hidden: ask first. */
   const pendingEdits = useEdits((s) => s.pending[tabId]?.count ?? 0);
   const [discardThen, setDiscardThen] = useState<(() => void) | null>(null);
+  /** The cursor's offset, for the statement "Preview affected rows" would use. */
+  const [head, setHead] = useState(0);
   const text = tab?.text;
 
   useEffect(() => {
@@ -79,6 +105,10 @@ export function EditorPane({ tabId, session, profile }: Props) {
     runWith(editor.current?.selection() ?? { from: 0, to: 0, head: 0 }, mode);
   };
   const steps = tab.run ? progress(tab.run) : null;
+  const preview = previewState(ranges, head);
+  const previewAt = (at: number) => {
+    guardEdits(() => void actions.previewAffected(tabId, at));
+  };
 
   /** ⌘S: back to the tab's saved query, or a new one. */
   const save = async () => {
@@ -147,6 +177,17 @@ export function EditorPane({ tabId, session, profile }: Props) {
               }}
             >
               Explain analyze
+            </Button>
+          )}
+          {!session.capabilities.keyValue && (
+            <Button
+              disabled={tab.running || !preview.enabled}
+              title={preview.title}
+              onClick={() => {
+                previewAt(head);
+              }}
+            >
+              Preview rows
             </Button>
           )}
           {!session.capabilities.keyValue && (
@@ -251,6 +292,7 @@ export function EditorPane({ tabId, session, profile }: Props) {
             onFormatError={(message) => {
               toast.error(`Can't format: ${message}`);
             }}
+            onCursor={setHead}
           />
         </div>
         <section aria-label="Results" className="min-h-0 flex-[2]" tabIndex={-1} data-results>
@@ -343,6 +385,9 @@ export function EditorPane({ tabId, session, profile }: Props) {
           connectionName={profile?.name ?? "this connection"}
           connectionColor={profile?.color ?? null}
           onConfirm={() => void actions.confirm(tabId)}
+          onPreview={(start) => {
+            previewAt(start);
+          }}
           onCancel={() => {
             actions.dismissConfirmation(tabId);
           }}

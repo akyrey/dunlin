@@ -559,6 +559,33 @@ pub struct StatementRange {
     pub end: usize,
     /// Why running it needs confirmation, if it does; a script lists these before it starts.
     pub danger: Option<String>,
+    /// For an `UPDATE` or `DELETE`: the rows it would change, or why that can't be shown.
+    pub affected: Option<AffectedRows>,
+}
+
+/// "Preview affected rows" of a write (task 11.21). The SQL is the user's own `WHERE`, copied.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum AffectedRows {
+    /// `rows` selects the rows the write changes; `count` counts them.
+    Select {
+        rows: String,
+        count: String,
+    },
+    Refused {
+        reason: String,
+    },
+}
+
+impl From<dbc_core::sql::AffectedPreview> for AffectedRows {
+    fn from(preview: dbc_core::sql::AffectedPreview) -> Self {
+        match preview {
+            dbc_core::sql::AffectedPreview::Select { rows, count } => Self::Select { rows, count },
+            dbc_core::sql::AffectedPreview::Refused(reason) => Self::Refused {
+                reason: reason.to_owned(),
+            },
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
