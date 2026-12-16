@@ -18,11 +18,10 @@ import { formatSql } from "./formatSql";
 import { redisLanguage } from "./redisLanguage";
 import type { RunMode, Selection } from "./run";
 import { bindingOf, keysOf } from "../shortcuts/registry";
-import { useEditorAppearance } from "@roost/editor";
+import { cursorInfo, describeCursor, loadVim, onVimSave, useEditorAppearance } from "@roost/editor";
 import { useSettings } from "../settings/settingsStore";
-import { loadVim, onVimSave } from "./vimMode";
 import { nextStatementStart, runGutter } from "./runGutter";
-import { describeCursor, useCursor } from "./cursorStore";
+import { useCursor } from "./cursorStore";
 import { snippetSource, snippetsFor } from "../snippets/model";
 import { useSnippets } from "../snippets/snippetsStore";
 
@@ -272,7 +271,7 @@ export function SqlEditor(props: Props) {
             // The status bar shows the cursor only while this editor has focus (task 11.14).
             if (update.view.hasFocus) {
               if (update.selectionSet || update.docChanged || update.focusChanged) {
-                useCursor.getState().show(cursorOwner, describeCursor(update.state));
+                useCursor.getState().show(cursorOwner, describeCursor(cursorInfo(update.state)));
               }
             } else if (update.focusChanged) {
               useCursor.getState().clear(cursorOwner);

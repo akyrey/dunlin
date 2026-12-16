@@ -1,7 +1,11 @@
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 
-import { describeCursor, useCursor } from "./cursorStore";
+import { cursorInfo, describeCursor as describe_ } from "@roost/editor";
+
+import { useCursor } from "./cursorStore";
+
+const describeCursor = (state: EditorState) => describe_(cursorInfo(state));
 
 const at = (doc: string, anchor: number, head = anchor) =>
   EditorState.create({ doc, selection: EditorSelection.single(anchor, head) });
