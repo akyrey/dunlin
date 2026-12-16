@@ -20,6 +20,7 @@ import { KeyView } from "../keys/KeyView";
 import type { KeySessionInfo } from "../keys/KeyBrowser";
 import { KeysView } from "../keys/KeysView";
 import { TabStrip } from "./TabStrip";
+import { useOpenTabs } from "../tabs/openTabsStore";
 import { type View, useWorkspace, workspaceOf } from "./workspaceStore";
 
 type Props = { session: SessionInfo; profile: ConnectionProfile | null };
@@ -102,6 +103,15 @@ export function Workspace({ session, profile }: Props) {
     else void useEditor.getState().closeTab(view.key);
   };
 
+  // A close asked for from the open tabs list runs here, through the tab strip's path.
+  const closeRequest = useOpenTabs((s) => s.closeRequest);
+  useEffect(() => {
+    if (closeRequest?.sessionId !== sessionId) return;
+    useOpenTabs.getState().takeClose();
+    const view = workspace.views.find((v) => v.key === closeRequest.key);
+    if (view) requestClose(view);
+  });
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const shortcut = matchShortcut(event);
@@ -133,6 +143,9 @@ export function Workspace({ session, profile }: Props) {
           return;
         case "previous-tab":
           useWorkspace.getState().cycle(sessionId, -1);
+          return;
+        case "open-tabs":
+          useOpenTabs.getState().toggle();
           return;
         case "focus-results":
           document.querySelector<HTMLElement>("[data-results]")?.focus();

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { EditorTab } from "../editor/editorStore";
 import { useEditor } from "../editor/editorStore";
 import { shortcutLabel } from "../shortcuts/registry";
+import { OpenTabsButton } from "../tabs/OpenTabsButton";
 import { type View, useWorkspace } from "./workspaceStore";
 
 type Props = {
@@ -194,6 +195,8 @@ export function TabStrip({ sessionId, views, active, tabs, color, onClose, onClo
       >
         +
       </button>
+      <span className="flex-1" />
+      <OpenTabsButton sessionId={sessionId} />
     </div>
   );
 }

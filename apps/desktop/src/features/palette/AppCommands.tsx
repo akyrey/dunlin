@@ -8,6 +8,7 @@ import { useSchema } from "../schema/schemaStore";
 import { disconnect } from "../sessions/disconnect";
 import { useServerSessions } from "../serverSessions/serverSessionsStore";
 import { setWrites } from "../sessions/writes";
+import { useOpenTabs } from "../tabs/openTabsStore";
 import { useQueryStats } from "../stats/queryStatsStore";
 import { useSessions } from "../sessions/sessionsStore";
 import { useWorkspace } from "../workspace/workspaceStore";
@@ -66,6 +67,9 @@ export function AppCommands(props: Props) {
             useSessions.getState().askUnlock(connectionId);
           },
           lockWrites: (connectionId) => void setWrites(connectionId, false),
+          findOpenTab: () => {
+            useOpenTabs.getState().show();
+          },
           disconnect: (connectionId) => {
             void disconnect(connectionId).then((problem) => {
               if (problem) onError(problem);

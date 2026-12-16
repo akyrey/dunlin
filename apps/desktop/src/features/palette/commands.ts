@@ -34,6 +34,7 @@ export type PaletteHandlers = {
   refreshSchema: (sessionId: string) => void;
   queryStats: (sessionId: string) => void;
   serverSessions: (sessionId: string) => void;
+  findOpenTab: () => void;
   /** Asks to unlock writes on a read-only connection's session. */
   unlockWrites: (connectionId: string) => void;
   lockWrites: (connectionId: string) => void;
@@ -112,6 +113,13 @@ function actions(context: PaletteContext, on: PaletteHandlers): PaletteCommand[]
           },
         ]
       : []),
+    {
+      id: "find-open-tab",
+      group: "Actions",
+      label: "Find an open tab",
+      shortcut: "open-tabs",
+      run: on.findOpenTab,
+    },
     ...writesCommands(context, active, session, on),
     {
       id: "disconnect",

@@ -12,6 +12,7 @@ const handlers = (): PaletteHandlers => ({
   serverSessions: vi.fn(),
   unlockWrites: vi.fn(),
   lockWrites: vi.fn(),
+  findOpenTab: vi.fn(),
   disconnect: vi.fn(),
   openConnection: vi.fn(),
   openTable: vi.fn(),

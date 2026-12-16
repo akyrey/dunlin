@@ -190,6 +190,43 @@ describe("workspace tabs", () => {
     expect(titles(strip)).not.toContain("▦people");
   });
 
+  it("finds a tab with Cmd+E and closes it from the list through the same guard", async () => {
+    render(<App />);
+    const strip = await open();
+    await userEvent.click(screen.getByRole("button", { name: "people" }));
+    await userEvent.dblClick(await screen.findByRole("gridcell", { name: "Grace" }));
+    await userEvent.type(screen.getByLabelText("Edit name"), "!{Enter}");
+
+    fireEvent.keyDown(window, { key: "e", ...mod });
+    const list = await screen.findByRole("dialog", { name: "Open tabs" });
+    expect(within(list).getAllByRole("option")).toHaveLength(2);
+    await userEvent.click(within(list).getByRole("button", { name: "Close people" }));
+
+    const confirm = await screen.findByRole("dialog", { name: "Discard unapplied changes?" });
+    await userEvent.click(within(confirm).getByRole("button", { name: "Discard and close" }));
+    expect(titles(strip)).not.toContain("▦people");
+  });
+
+  it("picks a tab from the list", async () => {
+    render(<App />);
+    const strip = await open();
+    await userEvent.click(screen.getByRole("button", { name: "New tab" }));
+    expect(within(strip).getByRole("tab", { name: "Query 2" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Open tabs: 2" }));
+    const list = screen.getByRole("dialog", { name: "Open tabs" });
+    await userEvent.click(within(list).getByRole("button", { name: /^query\s*Query 1/ }));
+
+    expect(within(strip).getByRole("tab", { name: "Query 1" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.queryByRole("dialog", { name: "Open tabs" })).toBeNull();
+  });
+
   it("focuses the results with the shortcut", async () => {
     render(<App />);
     await open();
