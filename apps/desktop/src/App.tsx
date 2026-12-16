@@ -22,7 +22,9 @@ import { disconnect } from "./features/sessions/disconnect";
 import { useSessions } from "./features/sessions/sessionsStore";
 import { HostKeyDialog } from "./features/ssh/HostKeyDialog";
 import { lazyPanel } from "./lib/lazyPanel";
-import { matchShortcut, shortcutLabel } from "./features/shortcuts/registry";
+import { isMac, matchShortcut, shortcutLabel } from "./features/shortcuts/registry";
+import { changeZoom, useInterfaceZoom } from "./features/settings/useInterfaceZoom";
+import { zoomAction } from "./features/settings/zoom";
 import { useSettings } from "./features/settings/settingsStore";
 import { useStartup } from "./features/settings/startup";
 import { UpdatePrompt } from "./features/updates/UpdatePrompt";
@@ -153,6 +155,12 @@ function AppShell() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const zoom = zoomAction(event, isMac());
+      if (zoom) {
+        event.preventDefault();
+        void changeZoom(zoom);
+        return;
+      }
       const shortcut = matchShortcut(event);
       if (shortcut !== "palette" && shortcut !== "settings" && shortcut !== "shortcuts") return;
       event.preventDefault();
@@ -184,6 +192,7 @@ function AppShell() {
 
   // Once the stored settings are known, so a user who turned the check off is never asked.
   const settingsLoaded = useSettings((s) => s.loaded);
+  useInterfaceZoom();
   useEffect(() => {
     if (settingsLoaded && useSettings.getState().settings.checkForUpdates) {
       void useUpdates.getState().check("startup");

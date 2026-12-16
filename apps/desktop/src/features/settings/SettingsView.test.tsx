@@ -59,6 +59,22 @@ describe("SettingsView", () => {
     expect(useSettings.getState().settings.reconnectOnStart).toBe(false);
   });
 
+  it("saves the interface zoom and the colour bar", async () => {
+    const { onClose } = show();
+
+    await userEvent.selectOptions(screen.getByLabelText("Interface zoom"), "120");
+    await userEvent.click(screen.getByLabelText("Show the connection colour bar"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+    expect(useSettings.getState().settings).toMatchObject({
+      uiScale: 120,
+      connectionColorBar: true,
+    });
+  });
+
   it("checks for updates on request", async () => {
     show();
 

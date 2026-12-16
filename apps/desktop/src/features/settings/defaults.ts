@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS: Settings = {
   checkForUpdates: true,
   reconnectOnStart: true,
   connectionColorBar: false,
+  uiScale: 100,
 };
 
 /** Bounds checked again by the backend (`Settings::validate`). */

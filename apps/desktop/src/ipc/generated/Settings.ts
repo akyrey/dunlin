@@ -23,4 +23,8 @@ reconnectOnStart: boolean,
 /**
  * A bar along the top of the window in the active connection's colour (task 11.23).
  */
-connectionColorBar: boolean, };
+connectionColorBar: boolean, 
+/**
+ * Interface zoom in percent (task 11.24): 80 to 150 in steps of 10.
+ */
+uiScale: number, };

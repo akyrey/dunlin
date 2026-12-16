@@ -4,10 +4,17 @@ import { Button, Modal, toast } from "@roost/ui";
 import { exportConnections, importConnections } from "../connections/transfer";
 import { type AppError, type Settings, logsDir, revealFile, toAppError } from "../../ipc";
 import { BOUNDS } from "./defaults";
+import { ZOOM } from "./zoom";
+import { shortcutLabel } from "../shortcuts/registry";
 import { NUMBER_LABELS, type NumberField, settingsProblem } from "./validate";
 import { useSettings } from "./settingsStore";
 import { useStartup } from "./startup";
 import { useUpdates } from "../updates/updateStore";
+
+const ZOOM_LEVELS = Array.from(
+  { length: (ZOOM.max - ZOOM.min) / ZOOM.step + 1 },
+  (_, i) => ZOOM.min + i * ZOOM.step,
+);
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   // Each control carries its own aria-label; this text is for the eye.
@@ -163,6 +170,25 @@ export function SettingsView({ onClose, onShowTrustedHosts }: Props) {
               change({ nullText: e.target.value });
             }}
           />
+        </Row>
+        <Row
+          label="Interface zoom"
+          hint={`Also ${shortcutLabel("zoom-in")}, ${shortcutLabel("zoom-out")} and ${shortcutLabel("zoom-reset")}.`}
+        >
+          <select
+            aria-label="Interface zoom"
+            className="input"
+            value={draft.uiScale}
+            onChange={(e) => {
+              change({ uiScale: Number(e.target.value) });
+            }}
+          >
+            {ZOOM_LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {level}%
+              </option>
+            ))}
+          </select>
         </Row>
         <Row
           label="Colour bar"

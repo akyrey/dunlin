@@ -64,6 +64,8 @@ pub struct Settings {
     pub reconnect_on_start: bool,
     /// A bar along the top of the window in the active connection's colour (task 11.23).
     pub connection_color_bar: bool,
+    /// Interface zoom in percent (task 11.24): 80 to 150 in steps of 10.
+    pub ui_scale: u16,
 }
 
 impl Default for Settings {
@@ -81,6 +83,7 @@ impl Default for Settings {
             check_for_updates: true,
             reconnect_on_start: true,
             connection_color_bar: false,
+            ui_scale: 100,
         }
     }
 }
@@ -90,6 +93,8 @@ pub const FONT_SIZES: std::ops::RangeInclusive<u8> = 9..=32;
 pub const ROW_LIMITS: std::ops::RangeInclusive<usize> = 1..=100_000;
 pub const PAGE_SIZES: std::ops::RangeInclusive<usize> = 10..=10_000;
 pub const HISTORY_CAPS: std::ops::RangeInclusive<usize> = 0..=1_000_000;
+pub const UI_SCALES: std::ops::RangeInclusive<u16> = 80..=150;
+pub const UI_SCALE_STEP: u16 = 10;
 const MAX_TEXT: usize = 200;
 
 impl Settings {
@@ -110,6 +115,9 @@ impl Settings {
         }
         if self.editor_font_family.trim().is_empty() || self.editor_font_family.len() > MAX_TEXT {
             return invalid("Name an editor font");
+        }
+        if !UI_SCALES.contains(&self.ui_scale) || self.ui_scale % UI_SCALE_STEP != 0 {
+            return invalid("The interface zoom must be 80 to 150 percent, in steps of 10");
         }
         if self.null_text.chars().count() > 20 {
             return invalid("The NULL text can have at most 20 characters");
@@ -177,6 +185,7 @@ mod tests {
         assert!(partial.reconnect_on_start);
         assert_eq!(partial.editor_keymap, EditorKeymap::Standard);
         assert!(!partial.connection_color_bar);
+        assert_eq!(partial.ui_scale, 100);
     }
 
     #[test]
@@ -206,6 +215,18 @@ mod tests {
             },
             Settings {
                 null_text: "x".repeat(21),
+                ..Settings::default()
+            },
+            Settings {
+                ui_scale: 70,
+                ..Settings::default()
+            },
+            Settings {
+                ui_scale: 160,
+                ..Settings::default()
+            },
+            Settings {
+                ui_scale: 105,
                 ..Settings::default()
             },
         ];

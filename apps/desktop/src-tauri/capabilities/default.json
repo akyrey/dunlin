@@ -1,10 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: the app's own commands, file dialogs, revealing an exported file, and closing the window after the unapplied-edits check (see docs/IPC.md)",
+  "description": "Main window: the app's own commands, file dialogs, revealing an exported file, closing the window after the unapplied-edits check, and the interface zoom (see docs/IPC.md)",
   "windows": ["main"],
   "permissions": [
     "core:default",
+    "core:webview:allow-set-webview-zoom",
     "core:window:allow-destroy",
     "dialog:allow-open",
     "dialog:allow-save",
