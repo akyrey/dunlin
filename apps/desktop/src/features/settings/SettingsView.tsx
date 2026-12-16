@@ -165,6 +165,22 @@ export function SettingsView({ onClose, onShowTrustedHosts }: Props) {
           />
         </Row>
         <Row
+          label="Colour bar"
+          hint="A thin bar along the top of the window in the active connection's colour. Connections without a colour show none."
+        >
+          <label className="flex items-center gap-2 text-zinc-300">
+            <input
+              type="checkbox"
+              aria-label="Show the connection colour bar"
+              checked={draft.connectionColorBar}
+              onChange={(e) => {
+                change({ connectionColorBar: e.target.checked });
+              }}
+            />
+            Show the connection's colour along the top of the window
+          </label>
+        </Row>
+        <Row
           label="On start"
           hint="Reconnects the connection that was active when Dunlin quit. The others always wait until you open them."
         >

@@ -22,7 +22,7 @@ import {
 } from "../../ipc";
 import { useSchema } from "../schema/schemaStore";
 import { useSessions } from "../sessions/sessionsStore";
-import { useWorkspace } from "../workspace/workspaceStore";
+import { useWorkspace, workspaceOf } from "../workspace/workspaceStore";
 import { useCompletion } from "./completionStore";
 import {
   type Confirmation,
@@ -81,6 +81,8 @@ export type EditorTab = {
   namespace: NamespaceRef | null;
   /** The backend has `namespace` for this tab; false for a restored tab until it runs. */
   namespaceApplied: boolean;
+  /** Pinned tabs sit leftmost and are not closed by ⌘W or "Close others" (task 11.23). */
+  pinned: boolean;
 };
 
 export type NewTab = {
@@ -89,6 +91,7 @@ export type NewTab = {
   rowLimit?: number;
   savedQueryId?: string | null;
   namespace?: NamespaceRef | null;
+  pinned?: boolean;
 };
 
 type EditorState = {
@@ -101,6 +104,8 @@ type EditorState = {
   /** Replaces the tab's text from outside the editor (e.g. restoring a version). */
   replaceText: (tabId: string, text: string) => void;
   rename: (tabId: string, title: string) => void;
+  /** Pins or unpins the tab, moving it to the end of the pinned tabs or just after them. */
+  setPinned: (tabId: string, pinned: boolean) => void;
   /** The tab now belongs to a saved query (and takes its name). */
   linkSaved: (tabId: string, savedQueryId: string, title: string) => void;
   setRowLimit: (tabId: string, rowLimit: number) => void;
@@ -415,6 +420,7 @@ export const useEditor = create<EditorState>()((set, get) => {
         analyzeConfirmation: null,
         namespace: init.namespace ?? null,
         namespaceApplied: !init.namespace,
+        pinned: init.pinned ?? false,
       };
       set({ tabs: { ...get().tabs, [tabId]: tab } });
       useWorkspace.getState().openEditor(sessionId, tabId);
@@ -440,6 +446,15 @@ export const useEditor = create<EditorState>()((set, get) => {
     rename: (tabId, title) => {
       const trimmed = title.trim();
       if (trimmed) update(tabId, { title: trimmed });
+    },
+
+    setPinned: (tabId, pinned) => {
+      const tab = get().tabs[tabId];
+      if (!tab) return;
+      update(tabId, { pinned });
+      const { views } = workspaceOf(useWorkspace.getState(), tab.sessionId);
+      const otherPinned = views.filter((v) => v.key !== tabId && get().tabs[v.key]?.pinned).length;
+      useWorkspace.getState().move(tab.sessionId, tabId, otherPinned);
     },
 
     linkSaved: (tabId, savedQueryId, title) => {

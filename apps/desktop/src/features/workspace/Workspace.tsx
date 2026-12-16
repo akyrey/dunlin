@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { ConfirmDialog } from "@roost/ui";
+import { ConfirmDialog, toast } from "@roost/ui";
 import type { ConnectionProfile, SessionInfo } from "../../ipc";
 import { EditorPane } from "../editor/EditorPane";
 import { useCompletion } from "../editor/completionStore";
@@ -67,6 +67,27 @@ export function Workspace({ session, profile }: Props) {
 
   const active = workspace.views.find((v) => v.key === workspace.active) ?? null;
 
+  /** Whether closing `view` would ask first: unapplied edits, a running statement or an open
+   * transaction. */
+  const needsConfirmation = (view: View) => {
+    if (useEdits.getState().pending[view.key]) return true;
+    return view.kind === "editor" && (tabs[view.key]?.running || tabs[view.key]?.transaction.open);
+  };
+
+  /** Closes every other unpinned tab; those that would ask first stay open (task 11.23). */
+  const closeOthers = (keep: View) => {
+    const others = workspace.views.filter((v) => v.key !== keep.key && !tabs[v.key]?.pinned);
+    const kept = others.filter(needsConfirmation);
+    for (const view of others) if (!kept.includes(view)) requestClose(view);
+    useWorkspace.getState().activate(sessionId, keep.key);
+    if (kept.length > 0) {
+      const plural = kept.length === 1 ? "tab stays" : "tabs stay";
+      toast.info(
+        `${kept.length} ${plural} open: unapplied edits, a running statement or an open transaction`,
+      );
+    }
+  };
+
   const requestClose = (view: View) => {
     const editable = view.kind === "data" || view.kind === "editor" || view.kind === "table";
     if (editable && useEdits.getState().pending[view.key]) {
@@ -100,7 +121,8 @@ export function Workspace({ session, profile }: Props) {
           useEditor.getState().openTab(sessionId);
           return;
         case "close-tab":
-          if (view) requestClose(view);
+          // A pinned tab closes only after it is unpinned.
+          if (view && !tabs[view.key]?.pinned) requestClose(view);
           return;
         case "next-tab":
           useWorkspace.getState().cycle(sessionId, 1);
@@ -137,6 +159,7 @@ export function Workspace({ session, profile }: Props) {
         tabs={tabs}
         color={profile?.color ?? null}
         onClose={requestClose}
+        onCloseOthers={closeOthers}
       />
       {session.capabilities.keyValue && !keysOpen && (
         <div className="flex shrink-0 justify-end border-b border-zinc-800 px-3 py-1">

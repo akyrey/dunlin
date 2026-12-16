@@ -6,6 +6,7 @@ import type { ObjectSummary } from "../../ipc";
 import { createMockBackend } from "../../test/mockBackend";
 import { SESSION_KEY, namespaceKey, namespaceNodeKey, useSchema } from "./schemaStore";
 import { SchemaTree, type TreeSessionInfo } from "./SchemaTree";
+import { usePins } from "./pinsStore";
 
 const main = { catalog: null, schema: "main" };
 
@@ -98,6 +99,37 @@ describe("SchemaTree", () => {
 
     const table = screen.getByRole("button", { name: "users" }).closest("[data-session-row]");
     expect(table).toHaveStyle({ boxShadow: "inset 2px 0 0 #ef4444" });
+  });
+
+  it("pins a table from its context menu into a Pinned group", async () => {
+    localStorage.clear();
+    usePins.setState({ pins: {} });
+    useSchema.setState({ filter: "", showSystem: false, trees: { s1: loadedTree("users") } });
+    render(<SchemaTree sessions={[session("s1", "Prod")]} />);
+
+    fireEvent.contextMenu(screen.getByRole("button", { name: "users" }));
+    const menu = screen.getByRole("menu", { name: "Actions for users" });
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Pin" }));
+
+    expect(await screen.findByText("Pinned")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "users" })).toHaveLength(2);
+    expect(localStorage.getItem("dunlin.pins.c-s1")).toContain("users");
+  });
+
+  it("drops a pin whose table no longer exists", () => {
+    localStorage.setItem(
+      "dunlin.pins.c-s1",
+      JSON.stringify([
+        JSON.stringify([null, "main", "gone"]),
+        JSON.stringify([null, "main", "users"]),
+      ]),
+    );
+    usePins.setState({ pins: {} });
+    useSchema.setState({ filter: "", showSystem: false, trees: { s1: loadedTree("users") } });
+
+    render(<SchemaTree sessions={[session("s1", "Prod")]} />);
+
+    expect(usePins.getState().pinsOf("c-s1")).toEqual([JSON.stringify([null, "main", "users"])]);
   });
 
   describe("refresh from the context menu", () => {

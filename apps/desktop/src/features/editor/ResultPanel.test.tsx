@@ -27,6 +27,7 @@ function tab(patch: Partial<EditorTab>): EditorTab {
     savedQueryId: null,
     namespace: null,
     namespaceApplied: true,
+    pinned: false,
     ...patch,
   };
 }

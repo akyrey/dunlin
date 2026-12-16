@@ -24,6 +24,7 @@ function setup() {
       tabs={tabs}
       color={null}
       onClose={onClose}
+      onCloseOthers={vi.fn()}
     />,
   );
   return onClose;
@@ -74,5 +75,56 @@ describe("TabStrip middle click", () => {
 
     expect(notPrevented).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("TabStrip pins", () => {
+  const pinnedTabs = {
+    "editor:a": { title: "Alpha", pinned: true },
+    "editor:b": { title: "Beta", pinned: false },
+  } as unknown as Parameters<typeof TabStrip>[0]["tabs"];
+
+  it("shows a pin instead of the close button, and middle-click leaves it open", () => {
+    const onClose = vi.fn();
+    render(
+      <TabStrip
+        sessionId="s1"
+        views={views}
+        active="editor:a"
+        tabs={pinnedTabs}
+        color={null}
+        onClose={onClose}
+        onCloseOthers={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Unpin Alpha" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close Alpha" })).toBeNull();
+    fireEvent(
+      screen.getByRole("tab", { name: "Alpha" }),
+      new MouseEvent("auxclick", { bubbles: true, button: 1 }),
+    );
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("offers Pin tab and Close others in the tab's context menu", async () => {
+    const onCloseOthers = vi.fn();
+    render(
+      <TabStrip
+        sessionId="s1"
+        views={views}
+        active="editor:a"
+        tabs={pinnedTabs}
+        color={null}
+        onClose={vi.fn()}
+        onCloseOthers={onCloseOthers}
+      />,
+    );
+
+    fireEvent.contextMenu(screen.getByRole("tab", { name: "Beta" }));
+    expect(screen.getByRole("menuitem", { name: "Pin tab" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Close others" }));
+
+    expect(onCloseOthers).toHaveBeenCalledWith(views[1]);
   });
 });

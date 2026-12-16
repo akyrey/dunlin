@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Button, ConfirmDialog, PanelBoundary, SidebarResizer, Toaster, toast } from "@roost/ui";
+import { ConnectionColorBar } from "./components/ConnectionColorBar";
 import { StatusBar } from "./components/StatusBar";
 import { UnlockWritesDialog } from "./features/sessions/UnlockWritesDialog";
 import { ConnectionForm } from "./features/connections/ConnectionForm";
@@ -222,6 +223,7 @@ function AppShell() {
 
   return (
     <div className="flex h-full flex-col">
+      <ConnectionColorBar profile={activeProfile} session={activeSession} />
       <div className="flex min-h-0 flex-1">
         <aside
           className="flex shrink-0 flex-col bg-zinc-900"

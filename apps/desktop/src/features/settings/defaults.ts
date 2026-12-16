@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
   nullText: "NULL",
   checkForUpdates: true,
   reconnectOnStart: true,
+  connectionColorBar: false,
 };
 
 /** Bounds checked again by the backend (`Settings::validate`). */

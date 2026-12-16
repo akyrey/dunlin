@@ -62,6 +62,8 @@ pub struct Settings {
     pub check_for_updates: bool,
     /// Whether the connection active when the app quit reconnects when it starts (D-026).
     pub reconnect_on_start: bool,
+    /// A bar along the top of the window in the active connection's colour (task 11.23).
+    pub connection_color_bar: bool,
 }
 
 impl Default for Settings {
@@ -78,6 +80,7 @@ impl Default for Settings {
             null_text: "NULL".to_owned(),
             check_for_updates: true,
             reconnect_on_start: true,
+            connection_color_bar: false,
         }
     }
 }
@@ -173,6 +176,7 @@ mod tests {
         assert!(partial.check_for_updates);
         assert!(partial.reconnect_on_start);
         assert_eq!(partial.editor_keymap, EditorKeymap::Standard);
+        assert!(!partial.connection_color_bar);
     }
 
     #[test]

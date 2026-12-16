@@ -26,3 +26,24 @@
     @apply rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100 outline-none focus:border-sky-500;
   }
 }
+
+/* The connection colour bar pulses once when writes are unlocked (tasks 11.22, 11.23). */
+@keyframes color-bar-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.color-bar-pulse {
+  animation: color-bar-pulse 0.6s ease-in-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .color-bar-pulse {
+    animation: none;
+  }
+}

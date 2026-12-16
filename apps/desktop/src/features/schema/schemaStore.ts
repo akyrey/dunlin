@@ -51,8 +51,10 @@ export function namespaceKey(namespace: NamespaceRef): string {
 export const namespaceNodeKey = (namespace: NamespaceRef): string =>
   `ns:${namespaceKey(namespace)}`;
 
-export const groupNodeKey = (namespace: NamespaceRef, group: "tables" | "views"): string =>
-  `${group}:${namespaceKey(namespace)}`;
+export const groupNodeKey = (
+  namespace: NamespaceRef,
+  group: "pinned" | "tables" | "views",
+): string => `${group}:${namespaceKey(namespace)}`;
 
 const emptyTree = (): SessionTree => ({ objects: {}, expanded: {} });
 
@@ -189,5 +191,5 @@ export const useSchema = create<SchemaState>()((set, get) => {
 
 /** Table and view groups start open; sessions and namespaces start closed. */
 export function isOpenByDefault(key: string): boolean {
-  return key.startsWith("tables:") || key.startsWith("views:");
+  return key.startsWith("pinned:") || key.startsWith("tables:") || key.startsWith("views:");
 }

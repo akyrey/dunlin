@@ -113,6 +113,22 @@ describe("editor tabs", () => {
     expect(useEditor.getState().tabs[opened]?.rowLimit).toBe(250);
   });
 
+  it("pins a tab to the end of the pinned tabs and unpins it to just after them", () => {
+    const second = useEditor.getState().openTab(SESSION);
+    const third = useEditor.getState().openTab(SESSION);
+    const order = () => workspaceOf(useWorkspace.getState(), SESSION).views.map((v) => v.key);
+
+    useEditor.getState().setPinned(third, true);
+    expect(order()).toEqual([third, tabId, second]);
+    useEditor.getState().setPinned(second, true);
+    expect(order()).toEqual([third, second, tabId]);
+    useEditor.getState().setPinned(third, false);
+
+    expect(order()).toEqual([second, third, tabId]);
+    expect(useEditor.getState().tabs[second]?.pinned).toBe(true);
+    expect(useEditor.getState().tabs[third]?.pinned).toBe(false);
+  });
+
   it("renames, sets valid row limits only, and inserts text with a remount", () => {
     useEditor.getState().rename(tabId, "  mine ");
     useEditor.getState().rename(tabId, "  ");

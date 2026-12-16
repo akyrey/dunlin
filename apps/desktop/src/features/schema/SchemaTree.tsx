@@ -6,7 +6,9 @@ import { ContextMenu, NO_TEXT_SUBSTITUTION } from "@roost/ui";
 import { type AppError, type DriverKind, type NamespaceRef, toAppError } from "../../ipc";
 import { ConnectionMark } from "../connections/ConnectionMark";
 import { type ObjectAction, OBJECT_ACTIONS, runObjectAction } from "./actions";
-import { SESSION_KEY, useSchema } from "./schemaStore";
+import { usePins } from "./pinsStore";
+import { SESSION_KEY, type SessionTree, useSchema } from "./schemaStore";
+import { tableKey } from "../workspace/workspaceStore";
 import { type TreeRow, visibleRows } from "./tree";
 
 const ROW_HEIGHT = 24;
@@ -48,17 +50,31 @@ export function SchemaTree({ sessions }: { sessions: TreeSessionInfo[] }) {
     }
   }, [sessions, toggle]);
 
+  const pins = usePins((s) => s.pins);
+  const pinnedOf = useCallback(
+    (connectionId: string) =>
+      new Set(pins[connectionId] ?? usePins.getState().pinsOf(connectionId)),
+    [pins],
+  );
   const rows = useMemo(
     () =>
       visibleRows(
-        sessions.flatMap(({ sessionId, label }) => {
+        sessions.flatMap(({ sessionId, connectionId, label }) => {
           const tree = trees[sessionId];
-          return tree ? [{ sessionId, label, tree }] : [];
+          return tree ? [{ sessionId, label, tree, pinned: pinnedOf(connectionId) }] : [];
         }),
         { filter, showSystem },
       ),
-    [sessions, trees, filter, showSystem],
+    [sessions, trees, filter, showSystem, pinnedOf],
   );
+
+  // A pin whose table is gone is dropped once its database's objects have loaded.
+  useEffect(() => {
+    for (const { sessionId, connectionId } of sessions) {
+      const tree = trees[sessionId];
+      if (tree) pruneMissing(connectionId, tree);
+    }
+  }, [sessions, trees]);
   // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -180,10 +196,13 @@ export function SchemaTree({ sessions }: { sessions: TreeSessionInfo[] }) {
           label={`Actions for ${menu.row.object.name}`}
           x={menu.x}
           y={menu.y}
-          items={OBJECT_ACTIONS.map(({ action, label }) => ({
-            label,
-            onSelect: () => void act(action, menu.row),
-          }))}
+          items={[
+            ...OBJECT_ACTIONS.map(({ action, label }) => ({
+              label,
+              onSelect: () => void act(action, menu.row),
+            })),
+            pinItem(connectionOf(menu.row.sessionId), menu.row, pinnedOf),
+          ]}
           onClose={closeMenu}
         />
       )}
@@ -206,6 +225,36 @@ export function SchemaTree({ sessions }: { sessions: TreeSessionInfo[] }) {
       )}
     </section>
   );
+}
+
+/** "Pin" or "Unpin" for an object row (task 11.23). */
+function pinItem(
+  connectionId: string,
+  row: ObjectRow,
+  pinnedOf: (connectionId: string) => ReadonlySet<string>,
+) {
+  const table = { namespace: row.namespace, name: row.object.name };
+  const pinned = pinnedOf(connectionId).has(tableKey(table));
+  return {
+    label: pinned ? "Unpin" : "Pin",
+    onSelect: () => {
+      usePins.getState().toggle(connectionId, table);
+    },
+  };
+}
+
+function pruneMissing(connectionId: string, tree: SessionTree) {
+  for (const [key, load] of Object.entries(tree.objects)) {
+    if (load.status !== "loaded") continue;
+    const parsed: unknown = JSON.parse(key);
+    if (!Array.isArray(parsed)) continue;
+    const [catalog, schema] = parsed as [string | null, string | null];
+    usePins.getState().prune(
+      connectionId,
+      { catalog, schema },
+      load.data.map((o) => o.name),
+    );
+  }
 }
 
 /** A thin edge in the connection's colour, so a deep row still shows whose it is. */

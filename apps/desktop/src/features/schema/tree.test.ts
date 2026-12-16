@@ -7,6 +7,7 @@ import {
   namespaceNodeKey,
 } from "./schemaStore";
 import { type TreeRow, visibleRows } from "./tree";
+import { tableKey } from "../workspace/workspaceStore";
 
 const main = { catalog: null, schema: "main" };
 const system: Namespace = {
@@ -65,6 +66,23 @@ describe("visibleRows", () => {
       "    Views (2)",
       "      paid_orders",
       "      totals",
+    ]);
+  });
+
+  it("lists pinned objects in a Pinned group at the top of their database", () => {
+    const pinned = new Set([tableKey({ namespace: main, name: "orders" })]);
+    const shown = labels(
+      visibleRows([{ sessionId: "s1", label: "Local", tree: tree(), pinned }], {
+        filter: "",
+        showSystem: false,
+      }),
+    );
+    expect(shown.slice(0, 5)).toEqual([
+      "Local",
+      "  main",
+      "    Pinned (1)",
+      "      orders",
+      "    Tables (2)",
     ]);
   });
 

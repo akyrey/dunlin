@@ -19,4 +19,8 @@ checkForUpdates: boolean,
 /**
  * Whether the connection active when the app quit reconnects when it starts (D-026).
  */
-reconnectOnStart: boolean, };
+reconnectOnStart: boolean, 
+/**
+ * A bar along the top of the window in the active connection's colour (task 11.23).
+ */
+connectionColorBar: boolean, };

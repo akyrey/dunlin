@@ -1,6 +1,7 @@
 /** Flattens the schema tree into the rows a virtualised list renders. Pure, so it is cheap to
  * test and to recompute for thousands of objects. */
 import type { AppError, Namespace, NamespaceRef, ObjectSummary } from "../../ipc";
+import { tableKey } from "../workspace/workspaceStore";
 import {
   type Load,
   SESSION_KEY,
@@ -11,7 +12,13 @@ import {
   namespaceNodeKey,
 } from "./schemaStore";
 
-export type TreeSession = { sessionId: string; label: string; tree: SessionTree };
+export type TreeSession = {
+  sessionId: string;
+  label: string;
+  tree: SessionTree;
+  /** Table keys of the connection's pinned tables and views (task 11.23). */
+  pinned?: ReadonlySet<string>;
+};
 
 type Base = { key: string; depth: number; sessionId: string };
 
@@ -32,10 +39,24 @@ export type TreeRow =
 
 export type TreeOptions = { filter: string; showSystem: boolean };
 
-const GROUPS = [
-  { group: "tables", label: "Tables", matches: (o: ObjectSummary) => o.kind === "table" },
-  { group: "views", label: "Views", matches: (o: ObjectSummary) => o.kind !== "table" },
-] as const;
+type Group = {
+  group: "pinned" | "tables" | "views";
+  label: string;
+  matches: (o: ObjectSummary) => boolean;
+};
+
+/** Pinned objects first; they are also listed in their own group. */
+function groups(namespace: NamespaceRef, pinned: ReadonlySet<string>): Group[] {
+  return [
+    {
+      group: "pinned",
+      label: "Pinned",
+      matches: (o) => pinned.has(tableKey({ namespace, name: o.name })),
+    },
+    { group: "tables", label: "Tables", matches: (o) => o.kind === "table" },
+    { group: "views", label: "Views", matches: (o) => o.kind !== "table" },
+  ];
+}
 
 function expanded(tree: SessionTree, key: string): boolean {
   return tree.expanded[key] ?? isOpenByDefault(key);
@@ -45,7 +66,10 @@ export function visibleRows(sessions: TreeSession[], options: TreeOptions): Tree
   return sessions.flatMap((session) => sessionRows(session, options));
 }
 
-function sessionRows({ sessionId, label, tree }: TreeSession, options: TreeOptions): TreeRow[] {
+function sessionRows(
+  { sessionId, label, tree, pinned = new Set() }: TreeSession,
+  options: TreeOptions,
+): TreeRow[] {
   const open = expanded(tree, SESSION_KEY);
   const rows: TreeRow[] = [
     {
@@ -66,7 +90,10 @@ function sessionRows({ sessionId, label, tree }: TreeSession, options: TreeOptio
   if (namespaces.length === 0) {
     return [...rows, empty(sessionId, `${sessionId}/namespaces`, 1, "No databases")];
   }
-  return [...rows, ...namespaces.flatMap((n) => namespaceRows(sessionId, tree, n, options))];
+  return [
+    ...rows,
+    ...namespaces.flatMap((n) => namespaceRows(sessionId, tree, n, options, pinned)),
+  ];
 }
 
 function namespaceRows(
@@ -74,6 +101,7 @@ function namespaceRows(
   tree: SessionTree,
   { namespace, name }: Namespace,
   options: TreeOptions,
+  pinned: ReadonlySet<string>,
 ): TreeRow[] {
   const nodeKey = namespaceNodeKey(namespace);
   const open = expanded(tree, nodeKey);
@@ -93,7 +121,7 @@ function namespaceRows(
   if (objects.length === 0) {
     return [...rows, empty(sessionId, `${key}/objects`, 2, filter ? "No matches" : "No tables")];
   }
-  for (const { group, label, matches } of GROUPS) {
+  for (const { group, label, matches } of groups(namespace, pinned)) {
     const members = objects.filter(matches);
     if (members.length === 0) continue;
     const groupKey = groupNodeKey(namespace, group);

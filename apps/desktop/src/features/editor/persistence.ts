@@ -15,6 +15,8 @@ export type SavedTab = {
   savedQueryId?: string | null;
   /** The tab's database (D-046), when it chose one. */
   namespace?: NamespaceRef | null;
+  /** Pinned in the tab strip (task 11.23). */
+  pinned?: boolean;
 };
 
 function isNamespaceRef(value: unknown): value is NamespaceRef {
@@ -27,6 +29,11 @@ function isNamespaceRef(value: unknown): value is NamespaceRef {
 /** A saved database that is not a well-formed reference is dropped, not the whole tab. */
 function withValidNamespace(tab: SavedTab): SavedTab {
   return tab.namespace == null || isNamespaceRef(tab.namespace) ? tab : { ...tab, namespace: null };
+}
+
+/** Only a real `true` pins a restored tab. */
+function withValidPin({ pinned, ...tab }: SavedTab): SavedTab {
+  return pinned === true ? { ...tab, pinned } : tab;
 }
 
 function isSavedTab(value: unknown): value is SavedTab {
@@ -42,7 +49,9 @@ function isSavedTab(value: unknown): value is SavedTab {
 export function loadTabs(connectionId: string, storage: Storage = localStorage): SavedTab[] {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(PREFIX + connectionId) ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter(isSavedTab).map(withValidNamespace) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter(isSavedTab).map(withValidNamespace).map(withValidPin)
+      : [];
   } catch {
     // Unreadable saved tabs are not worth failing over: start with an empty editor.
     return [];
@@ -71,12 +80,13 @@ export function snapshot(
     const saved = Object.values(tabs)
       .filter((t) => t.sessionId === sessionId)
       .sort((a, b) => order.indexOf(a.tabId) - order.indexOf(b.tabId))
-      .map(({ title, text, rowLimit, savedQueryId, namespace }) => ({
+      .map(({ title, text, rowLimit, savedQueryId, namespace, pinned }) => ({
         title,
         text,
         rowLimit,
         savedQueryId,
         namespace,
+        ...(pinned ? { pinned } : {}),
       }));
     byConnection.set(connectionId, saved);
   }

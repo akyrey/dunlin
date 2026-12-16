@@ -40,6 +40,23 @@ describe("tab persistence", () => {
     expect(saved.get("c2")).toEqual([]);
   });
 
+  it("keeps a pinned tab pinned, and only a real true pins", () => {
+    const a = useEditor.getState().openTab("s1", { title: "a" });
+    useEditor.getState().setPinned(a, true);
+    saveTabs(
+      "c1",
+      snapshot(useEditor.getState().tabs, [{ sessionId: "s1", connectionId: "c1" }]).get("c1") ??
+        [],
+    );
+    localStorage.setItem(
+      "dunlin.tabs.c5",
+      JSON.stringify([{ title: "odd", text: "", rowLimit: 5, pinned: "yes" }]),
+    );
+
+    expect(loadTabs("c1")[0]?.pinned).toBe(true);
+    expect(loadTabs("c5")).toEqual([{ title: "odd", text: "", rowLimit: 5 }]);
+  });
+
   it("saves shortly after a change and stops when asked", () => {
     vi.useFakeTimers();
     const stop = persistTabs(() => [{ sessionId: "s1", connectionId: "c1" }]);
