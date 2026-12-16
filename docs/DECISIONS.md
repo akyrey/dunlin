@@ -324,5 +324,17 @@ Format: context, decision, consequences. Keep entries short.
 ## D-052 Open connections and open tabs are reachable without the sidebar (2026-12-16)
 
 **Context.** With several connections open, getting back to one meant finding it in the sidebar, and a tab of another connection could only be reached through its connection.
-**Decision.** When two or more sessions are open, an open connections bar shows one chip per session, in opening order. ⌘1–⌘9 jump to a chip and ⌃⌘←/→ step through them, with wrapping. ⌘E, the tab strip's count button and the palette's "Find an open tab" open a searchable list of every open tab across sessions, grouped by connection with the active one first. Picking a row switches connection and tab. Closing a row goes through that workspace's own close guards. The list is built in Dunlin (`features/tabs/OpenTabsList.tsx`) in the shape of Whimbrel's, to move into `@roost/ui` (task 11.25) so both apps share one.
+**Decision.** When two or more sessions are open, an open connections bar shows one chip per session, in opening order. ⌘1–⌘9 jump to a chip and ⌃⌘←/→ step through them, with wrapping. ⌘E, the tab strip's count button and the palette's "Find an open tab" open a searchable list of every open tab across sessions, grouped by connection with the active one first. Picking a row switches connection and tab. Closing a row goes through that workspace's own close guards. The list is `OpenTabsList` from `@roost/ui` (task 11.25), ported from Whimbrel's, so both apps share one.
 **Consequences.** On Windows and Linux ⌃⌘←/→ resolves to Ctrl+Arrow, the word-jump keys; that needs a different binding before a non-mac build ships.
+
+## D-053 The grid's column layout is held by the app and kept per table (2026-12-17)
+
+**Context.** Phase 11 adds hiding, reordering and freezing columns (`@roost/grid` v0.2.0). A table opened often is usually laid out the same way each time, and copy and export must agree with what is shown.
+**Decision.** `ResultView` holds the layout (`{ widths, order, hidden, frozen }`, keyed by column name) and passes it to the grid, its Columns picker, Copy as and Export. Hidden columns are left out of "Copy all" and of exporting the rows shown; a whole-table export writes every column, and the dialog says so. A table's data tab saves its layout in `localStorage` under `dunlin.layout.<connection id>.<schema>.<table>` (a UI convenience, like editor tabs, D-021) and drops columns that are gone when it reads it. Query and key results keep a layout only while their columns stay the same. The sort and the transposed view are not saved with the layout: the sort belongs to the table's query and is kept by filter presets, and the transposed view shows a single row.
+**Consequences.** Layouts are per machine and are not exported with connections. Renaming a column loses its width and place.
+
+## D-054 Vim mode lives in the shared editor package (2026-12-17)
+
+**Context.** Vim mode was asked for in both Dunlin and Whimbrel. `@replit/codemirror-vim` loads `:w` through one global (`CodeMirror.commands.save`), so two loaders in one app would fight over it.
+**Decision.** `@roost/editor` owns the loader (`loadVim`, `onVimSave`) and `CodeEditor`'s `keymap` prop. Vim is loaded lazily, before `basicSetup`, with its status panel as the mode line (spike 11.2). Dunlin's SQL editor uses the same loader, and every Dunlin editor follows the `editorKeymap` setting (off by default). In Vim mode Escape belongs to the editor; ⌘. cancels a run for everyone. `:w` saves; no other Ex command is mapped.
+**Consequences.** Off macOS, Vim takes several Ctrl keys before any app keymap (listed in the phase 11 brief); no editor shortcut uses them today, and new ones should avoid them.

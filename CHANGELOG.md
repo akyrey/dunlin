@@ -4,6 +4,19 @@ All notable changes to Dunlin. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Hide columns from a Columns picker in the result toolbar, drag column headers to reorder them, and freeze columns so they stay in view while the rest scroll. "Reset layout" puts every column back.
+- A table remembers its column layout (widths, order, hidden and frozen columns) the next time you open it.
+- Right-click a cell for Copy, Freeze through this column, Hide column, Show this row as a list, and, in a table's data, Filter by its value.
+- Find in the loaded rows with ⌘F while the grid has focus: plain text, match case or a regular expression.
+- Vim mode now also applies to the cell viewer and the Redis value editors, not only the SQL editor.
+
+### Changed
+
+- "Filter by value" moved from the table toolbar into each cell's context menu.
+- Copy all and exporting the rows shown leave out hidden columns. Exporting the whole table still writes every column.
+
 ### Fixed
 
 - On MySQL and MariaDB, ending a server session that has already gone says "Session N no longer exists", as on PostgreSQL.
