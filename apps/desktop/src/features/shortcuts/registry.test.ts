@@ -27,6 +27,11 @@ describe("matchShortcut", () => {
     [keys("k", { ctrl: true }), false, "palette"],
     [keys(",", { meta: true }), true, "settings"],
     [keys("?", { meta: true, shift: true }, "Slash"), true, "shortcuts"],
+    [keys("1", { meta: true }), true, "focus-connection"],
+    [keys("9", { meta: true }), true, "focus-connection"],
+    [keys("3", { ctrl: true }), false, "focus-connection"],
+    [keys("ArrowRight", { meta: true, ctrl: true }), true, "next-connection"],
+    [keys("ArrowLeft", { meta: true, ctrl: true }), true, "previous-connection"],
   ])("%o on mac=%s is %s", (event, mac, expected) => {
     expect(matchShortcut(event, mac)).toBe(expected);
   });

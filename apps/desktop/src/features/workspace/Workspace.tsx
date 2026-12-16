@@ -110,7 +110,11 @@ export function Workspace({ session, profile }: Props) {
         !shortcut ||
         shortcut === "palette" ||
         shortcut === "settings" ||
-        shortcut === "shortcuts"
+        shortcut === "shortcuts" ||
+        // Moving between connections is the app's too (task 11.27).
+        shortcut === "focus-connection" ||
+        shortcut === "next-connection" ||
+        shortcut === "previous-connection"
       )
         return;
       event.preventDefault();

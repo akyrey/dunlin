@@ -17,6 +17,9 @@ export type ShortcutId =
   | "next-tab"
   | "previous-tab"
   | "focus-results"
+  | "focus-connection"
+  | "next-connection"
+  | "previous-connection"
   | "run-statement"
   | "run-and-advance"
   | "run-script"
@@ -58,6 +61,24 @@ export const SHORTCUTS: readonly Shortcut[] = [
     keys: ["Ctrl-Shift-Tab", "Mod-Alt-ArrowLeft"],
   },
   { id: "focus-results", group: "Tabs", description: "Focus the results", keys: ["Mod-Alt-r"] },
+  {
+    id: "focus-connection",
+    group: "Tabs",
+    description: "Go to open connection 1 to 9",
+    keys: ["Mod-1", "Mod-2", "Mod-3", "Mod-4", "Mod-5", "Mod-6", "Mod-7", "Mod-8", "Mod-9"],
+  },
+  {
+    id: "next-connection",
+    group: "Tabs",
+    description: "Next open connection",
+    keys: ["Ctrl-Mod-ArrowRight"],
+  },
+  {
+    id: "previous-connection",
+    group: "Tabs",
+    description: "Previous open connection",
+    keys: ["Ctrl-Mod-ArrowLeft"],
+  },
   {
     id: "run-statement",
     group: "Editor",
@@ -141,6 +162,9 @@ const GLOBAL: readonly ShortcutId[] = [
   "next-tab",
   "previous-tab",
   "focus-results",
+  "focus-connection",
+  "next-connection",
+  "previous-connection",
 ];
 
 export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = ["General", "Tabs", "Editor", "Grid"];

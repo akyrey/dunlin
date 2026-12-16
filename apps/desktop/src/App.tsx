@@ -4,6 +4,8 @@ import { Button, ConfirmDialog, PanelBoundary, SidebarResizer, Toaster, toast } 
 import { ConnectionColorBar } from "./components/ConnectionColorBar";
 import { StatusBar } from "./components/StatusBar";
 import { UnlockWritesDialog } from "./features/sessions/UnlockWritesDialog";
+import { ConnectionsBar } from "./features/sessions/ConnectionsBar";
+import { switchConnection } from "./features/sessions/switchConnection";
 import { ConnectionForm } from "./features/connections/ConnectionForm";
 import { ConnectionList } from "./features/connections/ConnectionList";
 import { useConnections } from "./features/connections/connectionsStore";
@@ -162,6 +164,15 @@ function AppShell() {
         return;
       }
       const shortcut = matchShortcut(event);
+      if (
+        shortcut === "focus-connection" ||
+        shortcut === "next-connection" ||
+        shortcut === "previous-connection"
+      ) {
+        event.preventDefault();
+        switchConnection(shortcut, event.key);
+        return;
+      }
       if (shortcut !== "palette" && shortcut !== "settings" && shortcut !== "shortcuts") return;
       event.preventDefault();
       if (shortcut === "settings") {
@@ -329,11 +340,14 @@ function AppShell() {
           max={SIDEBAR_WIDTH.max}
           onResize={layout.setSidebarWidth}
         />
-        <main className="min-w-0 flex-1">
+        <main className="flex min-w-0 flex-1 flex-col">
+          <ConnectionsBar profiles={profiles} />
           {activeSession ? (
-            <PanelBoundary key={activeSession.sessionId} name="workspace">
-              <Workspace session={activeSession} profile={activeProfile} />
-            </PanelBoundary>
+            <div className="min-h-0 flex-1">
+              <PanelBoundary key={activeSession.sessionId} name="workspace">
+                <Workspace session={activeSession} profile={activeProfile} />
+              </PanelBoundary>
+            </div>
           ) : (
             <p className="p-6 text-sm text-zinc-500">
               Open a connection to start writing SQL, or press {shortcutLabel("palette")} for
