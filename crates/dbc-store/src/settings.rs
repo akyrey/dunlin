@@ -116,7 +116,7 @@ impl Settings {
         if self.editor_font_family.trim().is_empty() || self.editor_font_family.len() > MAX_TEXT {
             return invalid("Name an editor font");
         }
-        if !UI_SCALES.contains(&self.ui_scale) || self.ui_scale % UI_SCALE_STEP != 0 {
+        if !UI_SCALES.contains(&self.ui_scale) || !self.ui_scale.is_multiple_of(UI_SCALE_STEP) {
             return invalid("The interface zoom must be 80 to 150 percent, in steps of 10");
         }
         if self.null_text.chars().count() > 20 {
