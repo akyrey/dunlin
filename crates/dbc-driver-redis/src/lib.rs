@@ -55,6 +55,7 @@ impl Driver for RedisDriver {
                 schema_editing: false,
                 table_stats: false,
                 query_stats: false,
+                server_sessions: false,
                 tls: true,
                 tunnel: true,
                 key_value: true,

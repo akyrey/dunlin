@@ -6,6 +6,7 @@ import { openSavedQuery } from "../saved/openSaved";
 import { queriesFor, useSavedQueries } from "../saved/savedQueriesStore";
 import { useSchema } from "../schema/schemaStore";
 import { disconnect } from "../sessions/disconnect";
+import { useServerSessions } from "../serverSessions/serverSessionsStore";
 import { useQueryStats } from "../stats/queryStatsStore";
 import { useSessions } from "../sessions/sessionsStore";
 import { useWorkspace } from "../workspace/workspaceStore";
@@ -56,6 +57,9 @@ export function AppCommands(props: Props) {
           refreshSchema: (sessionId) => void useSchema.getState().refresh(sessionId),
           queryStats: (sessionId) => {
             useQueryStats.getState().open(sessionId);
+          },
+          serverSessions: (sessionId) => {
+            useServerSessions.getState().open(sessionId);
           },
           disconnect: (connectionId) => {
             void disconnect(connectionId).then((problem) => {

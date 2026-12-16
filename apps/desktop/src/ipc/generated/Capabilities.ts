@@ -35,7 +35,11 @@ tableStats: boolean,
 /**
  * `Connection::query_stats` (Phase 10).
  */
-queryStats: boolean, tls: boolean, 
+queryStats: boolean, 
+/**
+ * `Connection::server_sessions` and `Connection::end_session` (task 11.20).
+ */
+serverSessions: boolean, tls: boolean, 
 /**
  * False for file databases.
  */

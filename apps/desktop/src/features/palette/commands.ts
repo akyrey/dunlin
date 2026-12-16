@@ -33,6 +33,7 @@ export type PaletteHandlers = {
   newTab: (sessionId: string) => void;
   refreshSchema: (sessionId: string) => void;
   queryStats: (sessionId: string) => void;
+  serverSessions: (sessionId: string) => void;
   disconnect: (connectionId: string) => void;
   openConnection: (profile: ConnectionProfile) => void;
   openTable: (sessionId: string, table: TableRef) => void;
@@ -92,6 +93,18 @@ function actions(context: PaletteContext, on: PaletteHandlers): PaletteCommand[]
             label: "Query statistics",
             run: () => {
               on.queryStats(session.sessionId);
+            },
+          },
+        ]
+      : []),
+    ...(session.capabilities.serverSessions
+      ? [
+          {
+            id: "server-sessions",
+            group: "Actions" as const,
+            label: "Server sessions",
+            run: () => {
+              on.serverSessions(session.sessionId);
             },
           },
         ]

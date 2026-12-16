@@ -3,6 +3,7 @@
 mod health;
 mod kv;
 mod schema;
+mod server_sessions;
 mod timeout;
 mod transaction;
 

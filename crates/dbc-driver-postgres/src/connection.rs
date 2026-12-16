@@ -12,6 +12,7 @@ use dbc_core::result::{
 use dbc_core::schema::{
     CompletionSchema, Namespace, NamespaceRef, ObjectSummary, TableInfo, TableRef,
 };
+use dbc_core::server_sessions::{EndSession, ServerSession};
 use dbc_core::{DbError, DbErrorCode, Value};
 use futures_util::{StreamExt, pin_mut};
 use rustls::ClientConfig;
@@ -78,6 +79,8 @@ impl Dialer {
 pub(crate) struct PostgresConnection {
     client: Mutex<Option<Arc<Client>>>,
     cancel: Arc<PostgresCancel>,
+    /// The backend pid, read when connecting (task 11.20).
+    backend_pid: String,
 }
 
 impl PostgresConnection {
@@ -110,6 +113,7 @@ impl PostgresConnection {
                 .await
                 .map_err(|e| map_connect_error(&e))?;
         }
+        let backend_pid = crate::sessions::own_id(&client).await?;
         let cancel = Arc::new(PostgresCancel {
             token: client.cancel_token(),
             dialer,
@@ -117,6 +121,7 @@ impl PostgresConnection {
         Ok(Self {
             client: Mutex::new(Some(Arc::new(client))),
             cancel,
+            backend_pid,
         })
     }
 
@@ -432,6 +437,18 @@ impl Connection for PostgresConnection {
 
     async fn query_stats(&self) -> Result<dbc_core::stats::QueryStats, DbError> {
         crate::stats::query_stats(&*self.client()?).await
+    }
+
+    fn server_session_id(&self) -> Option<String> {
+        Some(self.backend_pid.clone())
+    }
+
+    async fn server_sessions(&self) -> Result<Vec<ServerSession>, DbError> {
+        crate::sessions::list(&*self.client()?).await
+    }
+
+    async fn end_session(&self, id: &str, how: EndSession) -> Result<(), DbError> {
+        crate::sessions::end(&*self.client()?, id, how).await
     }
 
     async fn default_namespace(&self) -> Result<Option<NamespaceRef>, DbError> {

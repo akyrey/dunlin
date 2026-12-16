@@ -11,6 +11,7 @@ use dbc_core::result::{ExecuteOptions, ResultSet, STREAM_BATCH, StatementOutcome
 use dbc_core::schema::{
     CompletionSchema, Namespace, NamespaceRef, ObjectSummary, TableInfo, TableRef,
 };
+use dbc_core::server_sessions::{EndSession, ServerSession};
 use dbc_core::{DbError, DbErrorCode, Value, sql};
 use mysql_async::prelude::{Protocol, Queryable};
 use mysql_async::{
@@ -389,6 +390,20 @@ impl Connection for MysqlConnection {
     async fn query_stats(&self) -> Result<dbc_core::stats::QueryStats, DbError> {
         let mut guard = self.conn.lock().await;
         crate::stats::query_stats(guard.as_mut().ok_or_else(closed)?).await
+    }
+
+    fn server_session_id(&self) -> Option<String> {
+        Some(self.cancel.connection_id.to_string())
+    }
+
+    async fn server_sessions(&self) -> Result<Vec<ServerSession>, DbError> {
+        let mut guard = self.conn.lock().await;
+        crate::sessions::list(guard.as_mut().ok_or_else(closed)?).await
+    }
+
+    async fn end_session(&self, id: &str, how: EndSession) -> Result<(), DbError> {
+        let mut guard = self.conn.lock().await;
+        crate::sessions::end(guard.as_mut().ok_or_else(closed)?, id, how).await
     }
 
     async fn default_namespace(&self) -> Result<Option<NamespaceRef>, DbError> {

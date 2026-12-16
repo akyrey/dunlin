@@ -7,6 +7,7 @@ mod import;
 mod introspection;
 mod schema_edit;
 mod schema_edit_apply;
+mod server_sessions;
 mod stream;
 mod table_data;
 
@@ -23,6 +24,7 @@ pub use import::import_group;
 pub use introspection::{IntrospectionSupport, introspection_group};
 pub use schema_edit::{schema_edit_cases, schema_edit_table};
 pub use schema_edit_apply::schema_edit_group;
+pub use server_sessions::server_sessions_group;
 pub use stream::stream_group;
 pub use table_data::{page_sql_cases, table_data_group};
 
@@ -164,6 +166,7 @@ pub async fn run_all(harness: &dyn Harness) -> Result<(), Failure> {
     import_group(harness).await?;
     schema_edit_group(harness).await?;
     explain_analyze_group(harness).await?;
+    server_sessions_group(harness).await?;
     stream_group(harness).await
 }
 

@@ -8,6 +8,7 @@ mod introspect;
 mod mariadb_plan;
 mod plan;
 mod schema_edit;
+mod sessions;
 mod stats;
 
 pub use mariadb_plan::from_mariadb_json as plan_from_mariadb_json;
@@ -57,6 +58,7 @@ impl Driver for MysqlDriver {
                 schema_editing: true,
                 table_stats: true,
                 query_stats: true,
+                server_sessions: true,
                 tls: true,
                 tunnel: true,
                 key_value: false,

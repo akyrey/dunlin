@@ -9,6 +9,8 @@ import { loadTabs } from "../editor/persistence";
 import { TableData } from "../data/TableData";
 import { useEdits } from "../edit/editStore";
 import { useSchemaEdits } from "../schema/schemaEditStore";
+import { ServerSessionsDialog } from "../serverSessions/ServerSessionsDialog";
+import { useServerSessions } from "../serverSessions/serverSessionsStore";
 import { QueryStatsDialog } from "../stats/QueryStatsDialog";
 import { useQueryStats } from "../stats/queryStatsStore";
 import { TableDetails } from "../schema/TableDetails";
@@ -51,6 +53,7 @@ export function Workspace({ session, profile }: Props) {
   useInitialTabs(session);
   const unreachable = useSessions((s) => s.unreachable[sessionId] === true);
   const queryStatsOpen = useQueryStats((s) => s.openFor === sessionId);
+  const serverSessionsOpen = useServerSessions((s) => s.openFor === sessionId);
 
   const keySession: KeySessionInfo = {
     connectionId: session.connectionId,
@@ -219,6 +222,15 @@ export function Workspace({ session, profile }: Props) {
           sessionId={sessionId}
           onClose={() => {
             useQueryStats.getState().close();
+          }}
+        />
+      )}
+      {serverSessionsOpen && (
+        <ServerSessionsDialog
+          sessionId={sessionId}
+          readOnly={session.readOnly}
+          onClose={() => {
+            useServerSessions.getState().close();
           }}
         />
       )}

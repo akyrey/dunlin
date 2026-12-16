@@ -66,6 +66,8 @@ Errors from `session_open` and `connection_test` carry `detail.stage`: `ssh_conn
 | `transaction_mode_set` | `{ sessionId, tabId, manual }` | `TransactionState`; leaving manual mode with a transaction open is `invalid_argument` | after v1 |
 | `transaction_finish` | `{ sessionId, tabId, commit }` | `TransactionState`: `COMMIT` or `ROLLBACK` of the open transaction, nothing without one | after v1 |
 | `query_cancel` | `{ sessionId, tabId }` | none (no-op when the tab is idle) | 2 |
+| `server_sessions` | `{ sessionId }` | `ServerSession[]` (id, user, database, client, state, seconds in the current state, query, `own`) from `pg_stat_activity` or `PROCESSLIST` on the metadata connection; `own` marks this app session's connections. Only with `capabilities.serverSessions` (`unsupported` otherwise) | 11 |
+| `server_session_end` | `{ sessionId, serverSessionId, how: "cancel" \| "terminate" }` | none: cancels the session's running statement or disconnects it. `read_only` on a read-only connection; `invalid_argument` for one of the app's own sessions or an id that is not a number; `driver` when the session no longer exists | 11 |
 | `tab_close` | `{ sessionId, tabId }` | none | 1 |
 | `tab_namespace_set` | `{ sessionId, tabId, namespace: NamespaceRef }` | none: the tab's connection runs `USE`, and again whenever it reconnects (D-046). `invalid_argument` without `capabilities.multipleDatabases` | after v1 |
 | `tab_namespace` | `{ sessionId, tabId }` | `NamespaceRef \| null`: the tab's current database, as its connection reports it (a `USE` it ran counts); without a connection, its choice or the profile's database | after v1 |

@@ -176,6 +176,16 @@ pub struct SessionIdArgs {
     pub session_id: String,
 }
 
+/// Ends another session on the server (task 11.20).
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerSessionEndArgs {
+    pub session_id: String,
+    /// `ServerSession::id` as listed.
+    pub server_session_id: String,
+    pub how: dbc_core::server_sessions::EndSession,
+}
+
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryListArgs {

@@ -66,6 +66,9 @@ pub struct Capabilities {
     /// `Connection::query_stats` (Phase 10).
     #[serde(default)]
     pub query_stats: bool,
+    /// `Connection::server_sessions` and `Connection::end_session` (task 11.20).
+    #[serde(default)]
+    pub server_sessions: bool,
     pub tls: bool,
     /// False for file databases.
     pub tunnel: bool,
@@ -321,6 +324,26 @@ pub trait Connection: Send + Sync {
     /// The heaviest statements the server has recorded (Phase 10), most total time first.
     async fn query_stats(&self) -> Result<crate::stats::QueryStats, DbError> {
         Err(DbError::unsupported("query_stats"))
+    }
+
+    /// This connection's own id on the server, as `ServerSession::id` gives it, read when it
+    /// connected. `None` where the driver has no server sessions.
+    fn server_session_id(&self) -> Option<String> {
+        None
+    }
+
+    /// Every client session on the server, this one included (task 11.20).
+    async fn server_sessions(&self) -> Result<Vec<crate::server_sessions::ServerSession>, DbError> {
+        Err(DbError::unsupported("server_sessions"))
+    }
+
+    /// Cancels the running statement of another session, or disconnects it.
+    async fn end_session(
+        &self,
+        _id: &str,
+        _how: crate::server_sessions::EndSession,
+    ) -> Result<(), DbError> {
+        Err(DbError::unsupported("end_session"))
     }
 
     /// The statements that make a schema edit (D-042). Reads the database where it must (SQLite

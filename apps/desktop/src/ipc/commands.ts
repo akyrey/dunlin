@@ -51,6 +51,8 @@ import type {
   PlanReport,
   QueryExplainAnalyzeArgs,
   QueryStats,
+  ServerSession,
+  ServerSessionEndArgs,
   SshConfigEntry,
   ImportReport,
   KeyContentIpc,
@@ -211,6 +213,14 @@ export const schemaTableDdl = (sessionId: string, table: TableRef): Promise<stri
 
 export const sessionQueryStats = (sessionId: string): Promise<QueryStats> =>
   call("session_query_stats", { sessionId });
+
+/** Everyone connected to the server (task 11.20); Dunlin's own connections are marked `own`. */
+export const serverSessions = (sessionId: string): Promise<ServerSession[]> =>
+  call("server_sessions", { sessionId });
+
+/** Cancels another session's running statement, or ends that session. */
+export const serverSessionEnd = (args: ServerSessionEndArgs): Promise<void> =>
+  call("server_session_end", args);
 
 export const schemaTableStats = (sessionId: string, table: TableRef): Promise<TableStats> =>
   call("schema_table_stats", { sessionId, table });

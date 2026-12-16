@@ -25,7 +25,7 @@ use crate::ipc::{
 };
 use crate::ipc::{PlanReport, QueryExplainAnalyzeArgs};
 use crate::ipc::{QueryExplainArgs, TransactionFinishArgs, TransactionModeArgs};
-use crate::ipc::{SchemaEditArgs, SchemaEditPreview, SchemaEditResult};
+use crate::ipc::{SchemaEditArgs, SchemaEditPreview, SchemaEditResult, ServerSessionEndArgs};
 use crate::logging::logged;
 use crate::session::TransactionState;
 use crate::state::AppState;
@@ -390,6 +390,26 @@ pub async fn session_query_stats(
     logged(
         "session_query_stats",
         commands::session_query_stats(&state, args),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn server_sessions(
+    state: State<'_, AppState>,
+    args: SessionIdArgs,
+) -> Result<Vec<dbc_core::server_sessions::ServerSession>, AppError> {
+    logged("server_sessions", commands::server_sessions(&state, args)).await
+}
+
+#[tauri::command]
+pub async fn server_session_end(
+    state: State<'_, AppState>,
+    args: ServerSessionEndArgs,
+) -> Result<(), AppError> {
+    logged(
+        "server_session_end",
+        commands::server_session_end(&state, args),
     )
     .await
 }

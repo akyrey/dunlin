@@ -9,6 +9,7 @@ const handlers = (): PaletteHandlers => ({
   newTab: vi.fn(),
   refreshSchema: vi.fn(),
   queryStats: vi.fn(),
+  serverSessions: vi.fn(),
   disconnect: vi.fn(),
   openConnection: vi.fn(),
   openTable: vi.fn(),
@@ -39,6 +40,29 @@ describe("paletteCommands", () => {
       .find((c) => c.label === "Query statistics")
       ?.run();
     expect(on.queryStats).toHaveBeenCalledWith(base.sessionId);
+  });
+
+  it("offers server sessions only where the driver can list them", () => {
+    const profile = sqliteProfile();
+    const base = sessionFor(profile);
+    const able = { ...base, capabilities: { ...base.capabilities, serverSessions: true } };
+    const on = handlers();
+    const commands = (session: typeof base) =>
+      paletteCommands(
+        {
+          profiles: [profile],
+          sessions: { [profile.id]: session },
+          activeConnectionId: profile.id,
+          tables: [],
+          savedQueries: [],
+        },
+        on,
+      );
+    expect(commands(base).some((c) => c.label === "Server sessions")).toBe(false);
+    commands(able)
+      .find((c) => c.label === "Server sessions")
+      ?.run();
+    expect(on.serverSessions).toHaveBeenCalledWith(base.sessionId);
   });
 
   it("offers only app actions and connections without an open session", () => {

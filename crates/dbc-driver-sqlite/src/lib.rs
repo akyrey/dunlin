@@ -48,6 +48,7 @@ impl Driver for SqliteDriver {
                 schema_editing: true,
                 table_stats: true,
                 query_stats: false,
+                server_sessions: false,
                 ..Capabilities::default()
             },
             options: vec![OptionField {

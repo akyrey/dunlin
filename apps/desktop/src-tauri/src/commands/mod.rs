@@ -14,6 +14,7 @@ mod queries;
 mod saved_queries;
 mod schema;
 mod schema_edit;
+mod server_sessions;
 mod sessions;
 mod settings;
 mod snippets;
@@ -44,6 +45,7 @@ pub use schema::{
     schema_table, schema_table_ddl, schema_table_stats, session_query_stats,
 };
 pub use schema_edit::{schema_edit_apply, schema_edit_preview};
+pub use server_sessions::{server_session_end, server_sessions};
 pub use sessions::{session_close, session_open, tab_close, tab_namespace, tab_namespace_set};
 pub use settings::{settings_get, settings_set};
 pub use snippets::{snippet_delete, snippet_list, snippet_save};

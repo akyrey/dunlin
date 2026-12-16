@@ -10,6 +10,7 @@ mod params;
 mod plan;
 mod raw;
 mod schema_edit;
+mod sessions;
 mod stats;
 mod tls;
 
@@ -56,6 +57,7 @@ impl Driver for PostgresDriver {
                 schema_editing: true,
                 table_stats: true,
                 query_stats: true,
+                server_sessions: true,
                 tls: true,
                 tunnel: true,
                 key_value: false,

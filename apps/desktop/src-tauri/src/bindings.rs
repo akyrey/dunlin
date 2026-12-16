@@ -75,6 +75,9 @@ fn export_all(dir: &Path) {
     PlanReport::export_all(&config).unwrap();
     dbc_core::stats::TableStats::export_all(&config).unwrap();
     dbc_core::stats::QueryStats::export_all(&config).unwrap();
+    dbc_core::server_sessions::ServerSession::export_all(&config).unwrap();
+    dbc_core::server_sessions::EndSession::export_all(&config).unwrap();
+    crate::ipc::ServerSessionEndArgs::export_all(&config).unwrap();
     SchemaEditPreview::export_all(&config).unwrap();
     SchemaEditResult::export_all(&config).unwrap();
     ApplyResult::export_all(&config).unwrap();
