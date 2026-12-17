@@ -4,6 +4,8 @@ All notable changes to Dunlin. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
 ### Added
 
 - Hide columns from a Columns picker in the result toolbar, drag column headers to reorder them, and freeze columns so they stay in view while the rest scroll. "Reset layout" puts every column back.
