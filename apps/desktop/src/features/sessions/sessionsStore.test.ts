@@ -65,6 +65,28 @@ describe("sessions store", () => {
     expect(useSessions.getState()).toMatchObject({ sessions: {}, activeConnectionId: null });
   });
 
+  it("activates the one connection left when the active one closes", async () => {
+    useSessions.setState({ sessions: { c1: session, c2: session }, activeConnectionId: "c1" });
+    vi.mocked(ipc.sessionClose).mockResolvedValue(undefined);
+
+    await useSessions.getState().close("c1");
+
+    expect(useSessions.getState().activeConnectionId).toBe("c2");
+  });
+
+  it("activates the next connection, or the previous one at the end, when the active one closes", () => {
+    useSessions.setState({
+      sessions: { c1: session, c2: session, c3: session },
+      activeConnectionId: "c2",
+    });
+
+    useSessions.getState().forget("c2");
+    expect(useSessions.getState().activeConnectionId).toBe("c3");
+
+    useSessions.getState().forget("c3");
+    expect(useSessions.getState().activeConnectionId).toBe("c1");
+  });
+
   it("ignores closing an unknown connection", async () => {
     await useSessions.getState().close("missing");
 

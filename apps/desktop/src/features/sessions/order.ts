@@ -24,3 +24,11 @@ export function connectionAtDigit(order: readonly string[], key: string): string
   if (!Number.isInteger(digit) || digit < 1 || digit > 9) return null;
   return order[digit - 1] ?? null;
 }
+
+/** The connection to show when `closing` goes: the one after it, or the one before it at
+ * the end, like closing a tab. Null when it was the last open connection. */
+export function neighbourOf(order: readonly string[], closing: string): string | null {
+  const at = order.indexOf(closing);
+  if (at === -1) return null;
+  return order[at + 1] ?? order[at - 1] ?? null;
+}

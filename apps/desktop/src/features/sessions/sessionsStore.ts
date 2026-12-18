@@ -7,6 +7,7 @@ import {
   sessionOpen,
   sessionWritesSet,
 } from "../../ipc";
+import { neighbourOf, openOrder } from "./order";
 
 type SessionsState = {
   /** Open sessions by connection id. */
@@ -119,7 +120,8 @@ export const useSessions = create<SessionsState>()((set, get) => ({
     const active = get().activeConnectionId;
     set({
       sessions: without(get().sessions, connectionId),
-      activeConnectionId: active === connectionId ? null : active,
+      activeConnectionId:
+        active === connectionId ? neighbourOf(openOrder(get().sessions), connectionId) : active,
     });
   },
 }));

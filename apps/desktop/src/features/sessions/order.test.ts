@@ -1,4 +1,4 @@
-import { connectionAtDigit, openOrder, stepConnection } from "./order";
+import { connectionAtDigit, neighbourOf, openOrder, stepConnection } from "./order";
 
 const order = ["a", "b", "c"];
 
@@ -22,5 +22,13 @@ describe("connection order", () => {
     expect(connectionAtDigit(order, "4")).toBeNull();
     expect(connectionAtDigit(order, "0")).toBeNull();
     expect(connectionAtDigit(order, "x")).toBeNull();
+  });
+
+  it("picks the next connection when one closes, the previous one at the end, none when alone", () => {
+    expect(neighbourOf(order, "a")).toBe("b");
+    expect(neighbourOf(order, "b")).toBe("c");
+    expect(neighbourOf(order, "c")).toBe("b");
+    expect(neighbourOf(["a"], "a")).toBeNull();
+    expect(neighbourOf(order, "x")).toBeNull();
   });
 });

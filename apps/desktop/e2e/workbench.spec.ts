@@ -112,4 +112,10 @@ test("switch between two connections with the bar and the open tabs list", async
   await expect(list).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
+
+  // Closing the active connection shows the one left, not the empty screen.
+  await bar.getByRole("button", { name: "Second" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Close connection" }).click();
+  await expect(bar).toBeHidden();
+  await expect(editorTabs.getByRole("tab", { selected: true })).toContainText("people");
 });
