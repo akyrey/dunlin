@@ -4,6 +4,8 @@ All notable changes to Dunlin. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-18
+
 ### Fixed
 
 - Closing the connection you are on now shows the next open connection (or the previous one, if it was last) instead of the empty screen.
